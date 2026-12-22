@@ -93,6 +93,10 @@ Name: "{userdesktop}\Fintrack"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
 
+[UninstallDelete]
+Type: dirifempty; Name: "{app}\assets"
+Type: dirifempty; Name: "{app}"
+
 [Code]
 function ManagedDataDir(): String;
 begin
@@ -142,6 +146,9 @@ var
 begin
   if CurUninstallStep <> usPostUninstall then
     Exit;
+
+  RemoveEmptyDirSafe(ExpandConstant('{app}\assets'));
+  RemoveEmptyDirSafe(ExpandConstant('{app}'));
 
   DataDir := ManagedDataDir();
   LocalCache := ManagedLocalCacheDir();
