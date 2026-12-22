@@ -1,15 +1,22 @@
-#include <winver.h>
+/* FinTrack-Rustpy Windows Resource Script
+ * Uses standard Win32 numeric constants directly so both GNU windres and MSVC rc.exe
+ * compile reliably without requiring Visual Studio Developer Prompt INCLUDE paths.
+ *   VS_FFI_FILEFLAGSMASK = 0x0000003FL
+ *   VOS_NT_WINDOWS32     = 0x00040004L
+ *   VFT_APP              = 0x00000001L
+ *   VFT2_UNKNOWN         = 0x00000000L
+ */
 
-IDI_APP_ICON ICON "assets/fintrack-midnight.ico"
+1 ICON "assets/fintrack-midnight.ico"
 
-VS_VERSION_INFO VERSIONINFO
+1 VERSIONINFO
 FILEVERSION     0,1,0,0
 PRODUCTVERSION  0,1,0,0
-FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
-FILEFLAGS       0x0L
-FILEOS          VOS_NT_WINDOWS32
-FILETYPE        VFT_APP
-FILESUBTYPE     VFT2_UNKNOWN
+FILEFLAGSMASK   0x0000003FL
+FILEFLAGS       0x00000000L
+FILEOS          0x00040004L
+FILETYPE        0x00000001L
+FILESUBTYPE     0x00000000L
 BEGIN
     BLOCK "StringFileInfo"
     BEGIN
