@@ -12,8 +12,8 @@ once formal tagged releases begin.
 
 ### Added
 - **Windows Production Distribution & Packaging (`v0.1.0`)**:
-  - Optimized Windows x64 executable (`FinTrack.exe`) with embedded FinTrack Midnight multi-resolution `.ico`, PE `VERSIONINFO` metadata, CLI flags (`--version`, `--print-data-dir`, `--help`), and optional `FINTRACK_DATA_DIR` override.
-  - Per-user Inno Setup 6 installer (`FinTrack-v0.1.0-Windows-x64-Setup.exe`) with Start Menu group (`FinTrack (Midnight)`, `Documentation`, monochrome `Uninstall Application`), optional desktop shortcut, and double-confirmed user-data protection on uninstall.
+  - Optimized Windows x64 executable (`Fintrack.exe`) with embedded FinTrack multi-resolution `.ico`, PE `VERSIONINFO` metadata, CLI flags (`--version`, `--print-data-dir`, `--help`), and optional `FINTRACK_DATA_DIR` override.
+  - Per-user Inno Setup 6 installer (`FinTrack-v0.1.0-Windows-x64-Setup.exe`) installing to `%LOCALAPPDATA%\Programs\Fintrack` with Start Menu group `Fintrack` ordered cleanly (`Applications` → `PDFs` → `.txt`), monochrome `Fintrack Uninstaller`, optional desktop shortcut, and double-confirmed user-data protection on uninstall.
   - Least-privilege MSIX package (`FinTrack-v0.1.0-Windows-x64.msix`) validated with Microsoft `MakeAppx` and `fintrack.exe` App Execution Alias.
   - Portable ZIP edition (`FinTrack-v0.1.0-Windows-x64-Portable.zip`) with optional local-data launcher (`Launch-Portable-LocalData.bat`).
   - Official editorial documentation PDF suite (`Official-Documentation`, `Installation-Guide`, `Troubleshooting-Guide`, `Developer-Reference`) typeset in Tw Cen MT, Inter, and Consolas with clickable TOC, PDF bookmarks, vector diagrams, and synthetic screenshots.

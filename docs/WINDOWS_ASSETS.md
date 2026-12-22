@@ -20,7 +20,7 @@ All source branding materials reside unmodified in `FinTrack Logo/`. Derived Win
 | **Installer Branding (`SetupIconFile`)** | `fintrack-midnight.ico` | Embedded in `FinTrack-v0.1.0-Windows-x64-Setup.exe` | Multi-res ICO |
 | **Installer Wizard Sidebar** | `fintrack-midnight-128.png` on `#080A0F -> #0F121C` gradient | `packaging/windows/assets/wizard-sidebar.bmp` | 24-bit BMP, 164 × 314 px |
 | **Installer Wizard Header Banner** | `fintrack-midnight-48.png` on `#080A0F` | `packaging/windows/assets/wizard-banner.bmp` | 24-bit BMP, 55 × 58 px |
-| **Start Menu Shortcut (`FinTrack (Midnight)`)** | `fintrack-midnight.ico` | Installed to `{app}\assets\fintrack-midnight.ico` | Multi-res ICO |
+| **Start Menu Shortcut (`Fintrack`)** | `fintrack-midnight.ico` | Installed to `{app}\assets\fintrack-midnight.ico` | Multi-res ICO |
 | **Uninstaller & Apps & Features Icon** | `fintrack-mono-icon.png` | `packaging/windows/assets/fintrack-mono.ico` | Multi-res ICO (16–256 px) |
 | **MSIX Store Logo** | `fintrack-midnight-icon.png` | `packaging/windows/assets/msix/StoreLogo.png` | PNG, 50 × 50 px |
 | **MSIX App List Icons** | `fintrack-midnight-{icon,24,48}.png` | `Square44x44Logo.png` + targetsize 24/48 unplated | PNG, 44 / 24 / 48 px |
