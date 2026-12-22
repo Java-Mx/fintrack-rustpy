@@ -15,13 +15,19 @@ concurrency:
 
 jobs:
   test:
-    name: Test & Build (${{ matrix.os }})
+    name: Test & Build (${{ matrix.label }})
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+        include:
+          - label: windows-latest
+            runner: windows-latest
+          - label: ubuntu-latest
+            runner: ubuntu-latest
+          - label: macos-latest
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -34,7 +40,7 @@ jobs:
       - run: cargo test --workspace --all-targets
       - run: cargo build --workspace --release
       - uses: actions/upload-artifact@v7
-        if: matrix.os == 'windows-latest'
+        if: matrix.label == 'windows-latest'
         with:
           name: fintrack-windows-x64
           path: target/release/personal-finance-manager.exe
@@ -59,7 +65,7 @@ jobs:
   macos-app:
     name: Package macOS (.app)
     timeout-minutes: 20
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     needs: test
     steps:
       - uses: actions/checkout@v7
