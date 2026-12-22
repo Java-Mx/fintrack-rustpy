@@ -1,6 +1,6 @@
-# Development Guide — Finbit
+# Development Guide — FinTrack-RustPy
 
-This guide covers setting up a local development environment, running tests, inspecting visual frames, and authoring safe database migrations for **Finbit** (`fintrack-rustpy`).
+This guide covers setting up a local development environment, running tests, inspecting visual frames, and authoring safe database migrations for **FinTrack-RustPy** (`fintrack-rustpy`).
 
 ---
 

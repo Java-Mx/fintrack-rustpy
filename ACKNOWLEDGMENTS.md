@@ -1,10 +1,10 @@
 # Acknowledgments
 
-**Finbit** (`fintrack-rustpy`) is made possible by the Rust ecosystem and the open-source libraries listed below.
+**FinTrack-RustPy** (`fintrack-rustpy`) is made possible by the Rust ecosystem and the open-source libraries listed below.
 
 ## Core Runtime Dependencies
 
-- [**Ratatui**](https://github.com/ratatui/ratatui) (`0.29.0`) — Terminal UI rendering framework powering Finbit's layouts, tables, dialogs, and themes.
+- [**Ratatui**](https://github.com/ratatui/ratatui) (`0.29.0`) — Terminal UI rendering framework powering FinTrack-RustPy's layouts, tables, dialogs, and themes.
 - [**Crossterm**](https://github.com/crossterm-rs/crossterm) (`0.28.1`) — Cross-platform terminal raw mode, mouse capture, and keyboard event handling.
 - [**Rusqlite**](https://github.com/rusqlite/rusqlite) (`0.32`) & [**SQLite**](https://www.sqlite.org/) — Embedded, offline-first relational storage engine with bundled C library and online backup API.
 - [**Chrono**](https://github.com/chronotope/chrono) (`0.4.46`) — Date and local time handling for ledgers, calendars, and period boundaries.

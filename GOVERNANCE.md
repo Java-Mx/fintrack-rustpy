@@ -1,10 +1,10 @@
 # Project Governance
 
-This document describes the ownership, authority, and decision-making model for **Finbit** (`Java-Mx/fintrack-rustpy`).
+This document describes the ownership, authority, and decision-making model for **FinTrack-RustPy** (`Java-Mx/fintrack-rustpy`).
 
 ## Project Ownership & Maintainer Authority
 
-Finbit is a single-maintainer open-source project owned and maintained by **Ashwin Chhawaniya (`@Java-Mx`)**.
+FinTrack-RustPy is a single-maintainer open-source project owned and maintained by **Ashwin Chhawaniya (`@Java-Mx`)**.
 
 The maintainer holds sole authority over:
 - Repository administration, releases, and versioning.
@@ -15,7 +15,7 @@ The maintainer holds sole authority over:
 ## Decision-Making Process
 
 - **Minor fixes and documentation updates**: Reviewed directly via pull requests.
-- **Architectural, accounting, or schema changes**: Discussed in a GitHub Issue prior to implementation to ensure alignment with Finbit's core principles:
+- **Architectural, accounting, or schema changes**: Discussed in a GitHub Issue prior to implementation to ensure alignment with FinTrack-RustPy's core principles:
   1. Offline-first local execution with zero telemetry.
   2. Exact integer minor-unit financial accounting.
   3. Clean, accessible keyboard-and-mouse terminal UX.

@@ -1,20 +1,10 @@
 <div align="center">
 
-<picture>
-  <source
-    media="(prefers-color-scheme: dark)"
-    srcset="assets/branding/finbit-pixel-wordmark-dark.svg"
-  />
-  <source
-    media="(prefers-color-scheme: light)"
-    srcset="assets/branding/finbit-pixel-wordmark-light.svg"
-  />
-  <img
-    src="assets/branding/finbit-pixel-wordmark-dark.svg"
-    alt="Finbit"
-    width="560"
-  />
-</picture>
+<img
+  src="assets/branding/pixel-logo.svg"
+  alt="FinTrack-RustPy"
+  width="560"
+/>
 
 # FinTrack-RustPy
 
@@ -24,12 +14,14 @@
 
 <!-- Build & Quality -->
 [![CI](https://img.shields.io/github/actions/workflow/status/Java-Mx/fintrack-rustpy/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white&style=flat-square)](https://github.com/Java-Mx/fintrack-rustpy/actions/workflows/ci.yml)
+[![Security Audit](https://img.shields.io/github/actions/workflow/status/Java-Mx/fintrack-rustpy/security.yml?branch=main&label=Security&logo=githubactions&logoColor=white&style=flat-square)](https://github.com/Java-Mx/fintrack-rustpy/actions/workflows/security.yml)
+[![Release](https://img.shields.io/github/v/release/Java-Mx/fintrack-rustpy?style=flat-square&color=A371F7)](https://github.com/Java-Mx/fintrack-rustpy/releases/latest)
 [![Dependabot](https://img.shields.io/badge/Dependabot-Enabled-025E8C?style=flat-square&logo=dependabot&logoColor=white)](.github/dependabot.yml)
 [![License](https://img.shields.io/github/license/Java-Mx/fintrack-rustpy?style=flat-square&color=58A6FF)](LICENSE)
 
 <!-- Technology & Platforms -->
 [![Rust](https://img.shields.io/badge/Rust-Edition%202024-B7410E?style=flat-square&logo=rust&logoColor=white)](Cargo.toml)
-[![Ratatui](https://img.shields.io/badge/Ratatui-0.29-58A6FF?style=flat-square&logo=rust&logoColor=white)](Cargo.toml)
+[![Ratatui](https://img.shields.io/badge/Ratatui-0.30.2-58A6FF?style=flat-square&logo=rust&logoColor=white)](Cargo.toml)
 [![SQLite](https://img.shields.io/badge/SQLite-Bundled%20%2B%20WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)](migrations/)
 [![Windows](https://img.shields.io/badge/Windows-Native-0078D6?style=flat-square&logo=windows11&logoColor=white)](docs/DEPLOYMENT.md)
 [![Linux](https://img.shields.io/badge/Linux-Native%20%2F%20.deb-FCC624?style=flat-square&logo=linux&logoColor=black)](docs/DEPLOYMENT.md)
@@ -58,9 +50,9 @@
 
 ## Overview
 
-**Finbit** (repository: `fintrack-rustpy`, crate: `personal-finance-manager`) is an offline-first, terminal-native personal finance manager written entirely in Rust. It stores all records locally in a bundled SQLite database using exact signed 64-bit integer minor units (cents/paise) — avoiding floating-point rounding errors across cash-flow summaries, period carry-forwards, loan balances, and reconciliations.
+**FinTrack-RustPy** (repository: `fintrack-rustpy`, crate: `personal-finance-manager`) is an offline-first, terminal-native personal finance manager written entirely in Rust. It stores all records locally in a bundled SQLite database using exact signed 64-bit integer minor units (cents/paise) — avoiding floating-point rounding errors across cash-flow summaries, period carry-forwards, loan balances, and reconciliations.
 
-Finbit keeps distinct financial concepts properly separated:
+FinTrack-RustPy keeps distinct financial concepts properly separated:
 - **Income & Expenses** (`Received` / `Paid`) are tracked by their actual transaction date.
 - **Lending, Borrowing & Repayments** maintain dedicated debtor/creditor records, outstanding balances, and overdue reminders without being misclassified as ordinary income or spending.
 - **Contributions** (personal, from others, distributed, held, owed back) track shares and settlements separately from cash flow.
@@ -96,11 +88,11 @@ Finbit keeps distinct financial concepts properly separated:
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/screenshots/home.png" alt="Finbit Homepage" /><br />
+      <img src="assets/screenshots/home.png" alt="FinTrack-RustPy Homepage" /><br />
       <sub><strong>Homepage</strong> — Borderless menu with pixel-art gradient wordmark</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/screenshots/dashboard.png" alt="Finbit Dashboard" /><br />
+      <img src="assets/screenshots/dashboard.png" alt="FinTrack-RustPy Dashboard" /><br />
       <sub><strong>Dashboard</strong> — Compact header/footer strips, RECEIVED/PAID ledgers & summary cards</sub>
     </td>
   </tr>
@@ -133,9 +125,9 @@ Finbit keeps distinct financial concepts properly separated:
 | Layer | Technology | Version / Notes |
 | --- | --- | --- |
 | Language | Rust | Edition `2024`, stable toolchain |
-| Terminal UI | [`ratatui`](https://crates.io/crates/ratatui) | `0.29.0` (`crossterm` backend) |
-| Terminal Events | [`crossterm`](https://crates.io/crates/crossterm) | `0.28.1` (raw mode, mouse capture, keyboard events) |
-| Database | [`rusqlite`](https://crates.io/crates/rusqlite) | `0.32` (`bundled` SQLite + online `backup` API) |
+| Terminal UI | [`ratatui`](https://crates.io/crates/ratatui) | `0.30.2` (`crossterm` backend) |
+| Terminal Events | [`crossterm`](https://crates.io/crates/crossterm) | `0.29.0` (raw mode, mouse capture, keyboard events) |
+| Database | [`rusqlite`](https://crates.io/crates/rusqlite) | `0.44.0` (`bundled` SQLite + online `backup` API) |
 | Dates & Time | [`chrono`](https://crates.io/crates/chrono) | `0.4.46` (`serde` feature) |
 | OS App Paths | [`directories`](https://crates.io/crates/directories) | `6.0` (standard local app-data paths) |
 | Error Handling | [`thiserror`](https://crates.io/crates/thiserror) | `2.0` |
@@ -177,7 +169,7 @@ fintrack-rustpy/
 ├── packaging/
 │   └── macos/build-app.sh              # macOS .app bundle packaging script
 ├── assets/
-│   ├── branding/                       # Dark/light SVG wordmarks & raw pixel bitmap
+│   ├── branding/                       # GitHub pixel-logo SVG branding asset
 │   └── screenshots/                    # Verified application screenshots
 ├── docs/
 │   ├── ARCHITECTURE.md                 # System architecture, schema & accounting model
@@ -191,7 +183,7 @@ fintrack-rustpy/
 ## Prerequisites
 
 - **Rust stable & Cargo** supporting **Rust Edition 2024** (`rustc --version` >= 1.85).
-- **UTF-8 terminal emulator** with mouse support (recommended fonts: **JetBrains Mono**, with **Cascadia Code**, **Consolas**, or **DejaVu Sans Mono** as fallbacks; Finbit relies on the terminal's configured font).
+- **UTF-8 terminal emulator** with mouse support (recommended fonts: **JetBrains Mono**, with **Cascadia Code**, **Consolas**, or **DejaVu Sans Mono** as fallbacks; FinTrack-RustPy relies on the terminal's configured font).
 - **Native C build toolchain** for compiling bundled SQLite (`rusqlite`):
   - **Windows**: MSVC Build Tools (recommended) or MinGW-w64 (for GNU targets).
   - **Linux**: C compiler (`gcc` / `clang`) and standard build essentials.
@@ -225,15 +217,15 @@ For `.deb` (Debian/Ubuntu) and macOS `.app` bundle packaging, see [`docs/DEPLOYM
 
 ## Configuration & Environment Variables
 
-Finbit requires **no external configuration files or environment variables** to run.
+FinTrack-RustPy requires **no external configuration files or environment variables** to run.
 
 ### Local Database Path
 
-On first launch, Finbit initializes its SQLite database automatically in your operating system's standard application-data directory:
+On first launch, FinTrack-RustPy initializes its SQLite database automatically in your operating system's standard application-data directory:
 
 | Operating System | Default Database Location |
 | --- | --- |
-| **Windows** | `%LOCALAPPDATA%\PersonalFinanceManager\PersonalFinanceManager\finance.sqlite3` |
+| **Windows** | `%APPDATA%\PersonalFinanceManager\PersonalFinanceManager\data\finance.sqlite3` |
 | **Linux** | `~/.local/share/personal-finance-manager/finance.sqlite3` |
 | **macOS** | `~/Library/Application Support/personal-finance-manager/finance.sqlite3` |
 
@@ -324,9 +316,9 @@ All 24 shortcuts can be customized in **Settings → Keyboard Shortcuts** (with 
 
 ## Security & Privacy
 
-- **100% Offline-First**: Finbit contains no networking dependencies, performs no external requests, and collects no analytics, telemetry, or crash reports.
+- **100% Offline-First**: FinTrack-RustPy contains no networking dependencies, performs no external requests, and collects no analytics, telemetry, or crash reports.
 - **Database & Input Hardening**: Parameterized SQLite queries, `PRAGMA foreign_keys = ON`, WAL journaling, atomic transactions, safe path validation, control-character & bidi-override rejection, and bounded minor-unit arithmetic (`MAX_AMOUNT_CENTS`).
-- **Important Encryption Notice**: The local SQLite database, backups, and CSV exports are **not encrypted at rest** by Finbit. Store backups privately and rely on OS full-disk encryption (such as BitLocker, FileVault, or LUKS) to protect local financial files.
+- **Important Encryption Notice**: The local SQLite database, backups, and CSV exports are **not encrypted at rest** by FinTrack-RustPy. Store backups privately and rely on OS full-disk encryption (such as BitLocker, FileVault, or LUKS) to protect local financial files.
 
 Read [`SECURITY.md`](SECURITY.md) for vulnerability reporting and [`PRIVACY.md`](PRIVACY.md) for the full local data-handling policy.
 
@@ -348,7 +340,7 @@ Planned future areas (not yet implemented):
 - **No encryption at rest**: SQLite files, backups, and CSV exports are stored in plaintext in the OS application-data directory.
 - **Terminal keyboard release protocol**: Terminals that do not support the Kitty keyboard protocol (`REPORT_EVENT_TYPES`, such as legacy Windows `conhost`) do not emit key-release events; shortcut capture automatically supports confirming via `Enter`, `Ctrl+Enter`, or clicking `Save`.
 - **Single-currency ledger storage**: Changing the currency in Settings updates display formatting only and does not perform foreign-exchange conversion on stored historical figures.
-- **Pre-1.0 development status**: Currently at `0.1.0`; formal tagged GitHub releases have not yet been published.
+- **Pre-1.0 release status**: Currently at `v0.1.0` (Windows installer, MSIX, Portable ZIP, and editorial PDF manuals published on GitHub Releases).
 
 ---
 
@@ -366,7 +358,7 @@ Please do **not** report security vulnerabilities in public GitHub issues. Follo
 
 ## Acknowledgements
 
-Finbit builds on the Rust open-source ecosystem, including Ratatui, Crossterm, Rusqlite, Chrono, Directories, and Thiserror. See [`ACKNOWLEDGMENTS.md`](ACKNOWLEDGMENTS.md) for full credits.
+FinTrack-RustPy builds on the Rust open-source ecosystem, including Ratatui, Crossterm, Rusqlite, Chrono, Directories, and Thiserror. See [`ACKNOWLEDGMENTS.md`](ACKNOWLEDGMENTS.md) for full credits.
 
 ## Maintainer & Support
 

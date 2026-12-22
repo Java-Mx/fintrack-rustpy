@@ -1,6 +1,6 @@
 # Support
 
-Need help with **Finbit** (`fintrack-rustpy`)? Here is how to find answers and reach the maintainer.
+Need help with **FinTrack-RustPy** (`fintrack-rustpy`)? Here is how to find answers and reach the maintainer.
 
 ## Documentation
 

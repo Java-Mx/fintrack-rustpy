@@ -1,13 +1,13 @@
 name: Feature Request
-description: Propose a new feature, accounting tool, or usability improvement for Finbit.
+description: Propose a new feature, accounting tool, or usability improvement for FinTrack-RustPy.
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for helping improve **Finbit**!
-        Remember that Finbit is strictly offline-first and uses exact integer minor-unit accounting.
+        Thank you for helping improve **FinTrack-RustPy**!
+        Remember that FinTrack-RustPy is strictly offline-first and uses exact integer minor-unit accounting.
   - type: textarea
     id: problem
     attributes:
