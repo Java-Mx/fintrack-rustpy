@@ -20,6 +20,27 @@ use ratatui::{Terminal, backend::CrosstermBackend};
 use crate::{app::App, db::Database, ui::draw};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    for arg in std::env::args().skip(1) {
+        match arg.as_str() {
+            "--version" | "-V" => {
+                println!("FinTrack-Rustpy v{}", env!("CARGO_PKG_VERSION"));
+                return Ok(());
+            }
+            "--print-data-dir" => {
+                println!("{}", Database::default_data_dir()?.display());
+                return Ok(());
+            }
+            "--help" | "-h" => {
+                println!(
+                    "FinTrack-Rustpy v{}\nOffline-first personal finance manager for the terminal\n\nUSAGE:\n  FinTrack.exe [OPTIONS]\n\nOPTIONS:\n  -V, --version         Print version information and exit\n  --print-data-dir      Print active database directory and exit\n  -h, --help            Print help information and exit\n\nENVIRONMENT:\n  FINTRACK_DATA_DIR     Optional override directory for finance.sqlite3",
+                    env!("CARGO_PKG_VERSION")
+                );
+                return Ok(());
+            }
+            _ => {}
+        }
+    }
+
     let mut database = Database::open_default()?;
     let mut app = App::new(&database)?;
 
