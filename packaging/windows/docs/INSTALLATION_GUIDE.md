@@ -15,17 +15,18 @@
    Get-FileHash .\FinTrack-v0.1.0-Windows-x64-Setup.exe -Algorithm SHA256
    ```
 2. Run `FinTrack-v0.1.0-Windows-x64-Setup.exe`.
-3. Accept the MIT License and choose your install directory (default: `%LOCALAPPDATA%\Programs\FinTrack`).
-4. Optionally check **Create a desktop shortcut for FinTrack (Midnight)**.
-5. Click **Install**, then optionally check **Launch FinTrack-Rustpy** on completion.
+3. Accept the MIT License and choose your install directory (default: `%LOCALAPPDATA%\Programs\Fintrack`).
+4. Optionally check **Create a desktop shortcut for Fintrack**.
+5. Click **Install**, then optionally check **Launch Fintrack** on completion.
 
 ### Installed Locations
 
-- **Program files:** `%LOCALAPPDATA%\Programs\FinTrack\`
-- **Start Menu group:** `Start Menu\Programs\FinTrack (Midnight)\`
-  - `FinTrack (Midnight)` — application launcher
-  - `Documentation\` — User Manual (PDF), Installation Guide, Backup and Restore Guide
-  - `Uninstall Application` — monochrome-branded safe uninstaller
+- **Program files:** `%LOCALAPPDATA%\Programs\Fintrack\` (ordered cleanly: Applications → PDFs → `.txt` files)
+- **Start Menu folder:** `Start Menu\Programs\Fintrack\`
+  - `Fintrack` — application launcher
+  - `Fintrack Uninstaller` — monochrome-branded safe uninstaller
+  - `Manual - Official Documentation (PDF)`, `Manual - Installation Guide (PDF)`, `Manual - Troubleshooting Guide (PDF)`, `Manual - Developer Reference (PDF)`
+  - `Readme - Installation Guide (.txt)`, `Readme - Backup and Restore (.txt)`, `Readme - License (.txt)`
 - **User financial data (kept separate from program files):**
   `%APPDATA%\PersonalFinanceManager\PersonalFinanceManager\data\finance.sqlite3`
 
@@ -52,6 +53,6 @@ Run the newer `FinTrack-vX.Y.Z-Windows-x64-Setup.exe` over your existing install
 
 ## Safe Uninstallation
 
-Open **Start Menu → FinTrack (Midnight) → Uninstall Application** or **Windows Settings → Apps → Installed apps → FinTrack-Rustpy v0.1.0 → Uninstall**:
+Open **Start Menu → Fintrack → Fintrack Uninstaller** or **Windows Settings → Apps → Installed apps → Fintrack v0.1.0 → Uninstall**:
 - **Option A (Recommended — Uninstall application only):** Removes binaries, shortcuts, and uninstall registration while keeping your financial database and backups intact.
 - **Option B (Complete removal):** Displays the exact managed data directory and requires double confirmation before permanently deleting your local database and settings. External exports are never touched.

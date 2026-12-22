@@ -76,9 +76,9 @@ def append_install_troubleshooting(story: list, styles: dict) -> None:
         "WinGet Cannot Find Package, Existing Install Conflict, or Missing Start Menu Shortcut",
         "winget install reports 'No package found'; Setup detects existing installation; Start Menu folder does not appear immediately.",
         "v0.1.0 WinGet community manifest not yet merged upstream; previous install still registered under AppId {A7C5E8F1-4B92-4D31-8E6F-9A2C1D7B5E04}; Windows Start Menu search index lag.",
-        "Check %APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\FinTrack (Midnight)\\ directly in File Explorer; run winget source update.",
-        "If WinGet does not yet list FinTrack-Rustpy, install directly via the GitHub Release Setup.exe. Re-running Setup.exe over an existing install safely upgrades binaries in place without duplicating entries. Sign out/in or search 'FinTrack' if Start Menu index lags.",
-        "Start Menu\\Programs\\FinTrack (Midnight)\\FinTrack (Midnight).lnk launches FinTrack cleanly.",
+        "Check %APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Fintrack\\ directly in File Explorer; run winget source update.",
+        "If WinGet does not yet list Fintrack, install directly via the GitHub Release Setup.exe. Re-running Setup.exe over an existing install safely upgrades binaries in place without duplicating entries. Sign out/in or search 'Fintrack' if Start Menu index lags.",
+        "Start Menu\\Programs\\Fintrack\\Fintrack.lnk launches Fintrack cleanly.",
         "Do not manually delete registry keys while an installation is active; use the registered uninstaller.",
     )
 

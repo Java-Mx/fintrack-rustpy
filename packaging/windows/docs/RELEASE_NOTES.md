@@ -17,7 +17,7 @@
 
 | Artifact | Purpose |
 |---|---|
-| `FinTrack-v0.1.0-Windows-x64-Setup.exe` | Per-user Windows installer (`%LOCALAPPDATA%\Programs\FinTrack`), no admin required, monochrome uninstaller |
+| `FinTrack-v0.1.0-Windows-x64-Setup.exe` | Per-user Windows installer (`%LOCALAPPDATA%\Programs\Fintrack`), no admin required, ordered folder layout (`Applications` → `PDFs` → `.txt`), monochrome uninstaller |
 | `FinTrack-v0.1.0-Windows-x64.msix` | Least-privilege MSIX package (`JavaMx.FinTrackRustpy`, `runFullTrust` console app) |
 | `FinTrack-v0.1.0-Windows-x64-Portable.zip` | Zero-install portable edition with optional local-data launcher |
 | `FinTrack-v0.1.0-Documentation.pdf` | Complete 28-section Official User Manual |

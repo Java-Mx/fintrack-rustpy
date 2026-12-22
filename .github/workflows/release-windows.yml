@@ -26,27 +26,34 @@ concurrency:
 jobs:
   validate:
     name: Validate Code Quality & Tests
+    timeout-minutes: 20
     runs-on: windows-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all -- --check
-      - run: cargo check --all-targets
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test --all-targets
+      - run: cargo check --workspace --all-targets
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --workspace --all-targets
 
   package-windows:
     name: Build & Package Windows x64 Release
+    timeout-minutes: 30
     runs-on: windows-latest
     needs: validate
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
 
       - uses: actions/setup-python@v5
         with:
@@ -96,12 +103,12 @@ jobs:
         run: |
           $ver = $env:RELEASE_VER
           $setup = "release\v$ver\Installers\FinTrack-v$ver-Windows-x64-Setup.exe"
-          $installDir = Join-Path $env:LOCALAPPDATA "Programs\FinTrack"
+          $installDir = Join-Path $env:LOCALAPPDATA "Programs\Fintrack"
           $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Silent install failed ($($p.ExitCode))" }
-          $out = & (Join-Path $installDir "FinTrack.exe") --version
+          $out = & (Join-Path $installDir "Fintrack.exe") --version
           Write-Host "Installed binary version check: $out"
-          $u = Start-Process -FilePath (Join-Path $installDir "unins000.exe") -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
+          $u = Start-Process -FilePath (Join-Path $installDir "assets\unins000.exe") -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
           if ($u.ExitCode -ne 0) { throw "Silent uninstall failed ($($u.ExitCode))" }
           Start-Sleep -Seconds 2
           if (Test-Path $installDir) { throw "Install directory remained after uninstall!" }
@@ -135,7 +142,7 @@ jobs:
             Write-Host "Release $tag already exists; skipping duplicate creation."
           } else {
             gh release create $tag @assets `
-              --title "$tag - FinTrack-Rustpy Windows Release" `
+              --title "$tag - Fintrack Windows Release" `
               --notes-file "$root\Metadata\RELEASE_NOTES.md" `
               --verify-tag
           }

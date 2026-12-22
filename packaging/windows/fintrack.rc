@@ -23,12 +23,12 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "CompanyName",      "Ashwin Chhawaniya (Java-Mx)\0"
-            VALUE "FileDescription",  "FinTrack-Rustpy - Offline-First Personal Finance Manager\0"
+            VALUE "FileDescription",  "Fintrack - Offline-First Personal Finance Manager\0"
             VALUE "FileVersion",      "0.1.0.0\0"
-            VALUE "InternalName",     "FinTrack\0"
+            VALUE "InternalName",     "Fintrack\0"
             VALUE "LegalCopyright",   "Copyright (c) 2026 Ashwin Chhawaniya (Java-Mx). MIT License.\0"
-            VALUE "OriginalFilename", "FinTrack.exe\0"
-            VALUE "ProductName",      "FinTrack-Rustpy\0"
+            VALUE "OriginalFilename", "Fintrack.exe\0"
+            VALUE "ProductName",      "Fintrack\0"
             VALUE "ProductVersion",   "0.1.0\0"
         END
     END

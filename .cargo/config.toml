@@ -1,0 +1,3 @@
+# Ensure Windows GNU (MinGW-w64) targets Windows 7+ headers (required by bundled SQLite 3.54+ GetTickCount64)
+[env]
+CFLAGS_x86_64_pc_windows_gnu = "-D_WIN32_WINNT=0x0601"

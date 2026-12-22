@@ -16,6 +16,7 @@ concurrency:
 jobs:
   test:
     name: Test & Build (${{ matrix.os }})
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -26,11 +27,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all -- --check
-      - run: cargo check --all-targets
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test --all-targets
-      - run: cargo build --release
+      - run: cargo check --workspace --all-targets
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --workspace --all-targets
+      - run: cargo build --workspace --release
       - uses: actions/upload-artifact@v7
         if: matrix.os == 'windows-latest'
         with:
@@ -39,11 +41,13 @@ jobs:
 
   deb:
     name: Package Debian (.deb)
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     needs: test
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - run: cargo build --release
       - run: cargo install cargo-deb --locked
       - run: cargo deb --no-build
@@ -54,11 +58,13 @@ jobs:
 
   macos-app:
     name: Package macOS (.app)
+    timeout-minutes: 20
     runs-on: macos-latest
     needs: test
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - run: bash packaging/macos/build-app.sh
       - run: ditto -c -k --sequesterRsrc --keepParent "target/macos/Personal Finance Manager.app" target/macos/personal-finance-manager-macos.zip
       - uses: actions/upload-artifact@v7

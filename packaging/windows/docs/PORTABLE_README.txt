@@ -1,33 +1,39 @@
-FinTrack-Rustpy v0.1.0 — Portable Edition (Windows x64)
-=======================================================
+Fintrack v0.1.0 — Portable Edition (Windows x64)
+================================================
 
 Running Without Installation
 ----------------------------
-1. Extract this ZIP archive to any writable folder.
-2. Double-click FinTrack.exe (or run it from Windows Terminal / PowerShell).
+1. Extract the Fintrack folder from this ZIP archive to any writable location.
+2. Open the Fintrack folder and run Fintrack.exe (or run it from Windows Terminal / PowerShell).
 3. No administrator privileges, registry modifications, or Windows services are required.
 
 Where Your Financial Data Is Stored
 -----------------------------------
-* Default mode (running FinTrack.exe directly):
+* Default mode (running Fintrack.exe directly):
   Uses your standard Windows user data folder so installed and portable copies
   never lose your ledger:
     %APPDATA%\PersonalFinanceManager\PersonalFinanceManager\data\finance.sqlite3
 
-* Self-contained folder mode (running Launch-Portable-LocalData.bat):
-  Sets FINTRACK_DATA_DIR to the "data\" folder right next to FinTrack.exe so
-  your SQLite database, backups, and CSV exports stay inside this portable folder.
+* Self-contained folder mode (running Fintrack-Portable-LocalData.bat):
+  Sets FINTRACK_DATA_DIR to the "data\" folder inside this Fintrack folder so
+  your SQLite database, backups, and CSV exports stay self-contained.
 
 * Check active path anytime:
-    FinTrack.exe --print-data-dir
+    Fintrack.exe --print-data-dir
 
-Contents
---------
-* FinTrack.exe                   Native Windows x64 application executable
-* Launch-Portable-LocalData.bat  Optional launcher storing data in .\data\
-* assets\                        Official FinTrack Midnight branding assets
-* documentation\                 Full User Manual PDF & guides
-* licenses\                      MIT License and third-party acknowledgements
+Folder Contents (Ordered: Applications -> PDFs -> .txt)
+-------------------------------------------------------
+* Fintrack.exe                         Native Windows x64 application executable
+* Fintrack-Portable-LocalData.bat      Optional launcher storing data in .\data\
+* Manual - Official Documentation.pdf  Complete 10-part Official Product Manual
+* Manual - Installation Guide.pdf      Windows Deployment & Setup Guide
+* Manual - Troubleshooting Guide.pdf   Troubleshooting Handbook & Error Reference
+* Manual - Developer Reference.pdf     Architecture & Build Reference
+* Readme - Portable Usage.txt          This guide
+* Readme - Installation Guide.txt      Plain-text installation instructions
+* Readme - Backup and Restore.txt      Backup, restore, and recovery instructions
+* Readme - License.txt                 MIT License
+* Readme - Acknowledgments.txt         Third-party attributions
 
 Verify Integrity
 ----------------

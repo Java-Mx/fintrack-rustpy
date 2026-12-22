@@ -70,7 +70,7 @@ if (-not $SkipCargoBuild) {
 
 $BuiltExe = Join-Path $RepoRoot "target\release\personal-finance-manager.exe"
 if (-not (Test-Path $BuiltExe)) { throw "Built executable not found: $BuiltExe" }
-$StagedExe = Join-Path $StagingDir "FinTrack.exe"
+$StagedExe = Join-Path $StagingDir "Fintrack.exe"
 Copy-Item $BuiltExe $StagedExe -Force
 
 # Sign FinTrack.exe BEFORE packaging into installer, MSIX, and portable ZIP when signing creds exist
@@ -92,7 +92,7 @@ $SetupExe = Join-Path $InstallersDir "FinTrack-v$Version-Windows-x64-Setup.exe"
 Write-Host "=== [5/7] Building MSIX Package ==="
 if (Test-Path $MsixStageDir) { Remove-Item $MsixStageDir -Recurse -Force }
 New-Item -ItemType Directory -Force -Path (Join-Path $MsixStageDir "Assets") | Out-Null
-Copy-Item $StagedExe (Join-Path $MsixStageDir "FinTrack.exe") -Force
+Copy-Item $StagedExe (Join-Path $MsixStageDir "Fintrack.exe") -Force
 Copy-Item (Join-Path $PSScriptRoot "msix\AppxManifest.xml") (Join-Path $MsixStageDir "AppxManifest.xml") -Force
 Copy-Item (Join-Path $PSScriptRoot "assets\msix\*") (Join-Path $MsixStageDir "Assets") -Force
 
@@ -113,30 +113,28 @@ if ($TestSignMsix) {
 
 Write-Host "=== [6/7] Building Portable Edition (.zip) ==="
 if (Test-Path $PortableStageDir) { Remove-Item $PortableStageDir -Recurse -Force }
-New-Item -ItemType Directory -Force -Path `
-    (Join-Path $PortableStageDir "assets"),
-    (Join-Path $PortableStageDir "documentation"),
-    (Join-Path $PortableStageDir "licenses") | Out-Null
+$PortableFintrackDir = Join-Path $PortableStageDir "Fintrack"
+New-Item -ItemType Directory -Force -Path $PortableFintrackDir | Out-Null
 
-Copy-Item $StagedExe (Join-Path $PortableStageDir "FinTrack.exe") -Force
-Copy-Item (Join-Path $PSScriptRoot "assets\fintrack-midnight.ico") (Join-Path $PortableStageDir "assets\") -Force
-Copy-Item (Join-Path $RepoRoot "FinTrack Logo\fintrack-midnight-icon.png") (Join-Path $PortableStageDir "assets\") -Force
-Copy-Item (Join-Path $DocsDir "FinTrack-v$Version-Official-Documentation.pdf") (Join-Path $PortableStageDir "documentation\") -Force
-Copy-Item (Join-Path $DocsDir "FinTrack-v$Version-Installation-Guide.pdf") (Join-Path $PortableStageDir "documentation\") -Force
-Copy-Item (Join-Path $DocsDir "FinTrack-v$Version-Troubleshooting-Guide.pdf") (Join-Path $PortableStageDir "documentation\") -Force
-Copy-Item (Join-Path $DocsDir "FinTrack-v$Version-Developer-Reference.pdf") (Join-Path $PortableStageDir "documentation\") -Force
-Copy-Item (Join-Path $DocsDir "INSTALLATION_GUIDE.md") (Join-Path $PortableStageDir "documentation\") -Force
-Copy-Item (Join-Path $DocsDir "BACKUP_AND_RESTORE.md") (Join-Path $PortableStageDir "documentation\") -Force
-Copy-Item (Join-Path $RepoRoot "LICENSE") (Join-Path $PortableStageDir "licenses\LICENSE.txt") -Force
-Copy-Item (Join-Path $RepoRoot "ACKNOWLEDGMENTS.md") (Join-Path $PortableStageDir "licenses\") -Force
-Copy-Item (Join-Path $PSScriptRoot "docs\PORTABLE_README.txt") (Join-Path $PortableStageDir "README.txt") -Force
-
+# Ordered cleanly inside Fintrack\: Applications -> PDFs -> .txt files
+Copy-Item $StagedExe (Join-Path $PortableFintrackDir "Fintrack.exe") -Force
 @"
 @echo off
 setlocal
 set "FINTRACK_DATA_DIR=%~dp0data"
-"%~dp0FinTrack.exe" %*
-"@ | Set-Content -Path (Join-Path $PortableStageDir "Launch-Portable-LocalData.bat") -Encoding ASCII
+"%~dp0Fintrack.exe" %*
+"@ | Set-Content -Path (Join-Path $PortableFintrackDir "Fintrack-Portable-LocalData.bat") -Encoding ASCII
+
+Copy-Item (Join-Path $DocsDir "FinTrack-v$Version-Official-Documentation.pdf") (Join-Path $PortableFintrackDir "Manual - Official Documentation.pdf") -Force
+Copy-Item (Join-Path $DocsDir "FinTrack-v$Version-Installation-Guide.pdf") (Join-Path $PortableFintrackDir "Manual - Installation Guide.pdf") -Force
+Copy-Item (Join-Path $DocsDir "FinTrack-v$Version-Troubleshooting-Guide.pdf") (Join-Path $PortableFintrackDir "Manual - Troubleshooting Guide.pdf") -Force
+Copy-Item (Join-Path $DocsDir "FinTrack-v$Version-Developer-Reference.pdf") (Join-Path $PortableFintrackDir "Manual - Developer Reference.pdf") -Force
+
+Copy-Item (Join-Path $PSScriptRoot "docs\PORTABLE_README.txt") (Join-Path $PortableFintrackDir "Readme - Portable Usage.txt") -Force
+Copy-Item (Join-Path $DocsDir "INSTALLATION_GUIDE.md") (Join-Path $PortableFintrackDir "Readme - Installation Guide.txt") -Force
+Copy-Item (Join-Path $DocsDir "BACKUP_AND_RESTORE.md") (Join-Path $PortableFintrackDir "Readme - Backup and Restore.txt") -Force
+Copy-Item (Join-Path $RepoRoot "LICENSE") (Join-Path $PortableFintrackDir "Readme - License.txt") -Force
+Copy-Item (Join-Path $RepoRoot "ACKNOWLEDGMENTS.md") (Join-Path $PortableFintrackDir "Readme - Acknowledgments.txt") -Force
 
 $PortableZip = Join-Path $PortableDir "FinTrack-v$Version-Windows-x64-Portable.zip"
 if (Test-Path $PortableZip) { Remove-Item $PortableZip -Force }
