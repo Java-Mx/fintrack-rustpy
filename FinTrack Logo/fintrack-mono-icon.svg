@@ -1,0 +1,38 @@
+<svg width="104" height="104" viewBox="0 0 104 104" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_2_177)">
+<path d="M81.25 0H22.75C10.1855 0 0 10.1855 0 22.75V81.25C0 93.8145 10.1855 104 22.75 104H81.25C93.8145 104 104 93.8145 104 81.25V22.75C104 10.1855 93.8145 0 81.25 0Z" fill="#24213B"/>
+<path d="M28.003 16H16V28.003H28.003V16Z" fill="white"/>
+<path d="M40.003 16H28V28.003H40.003V16Z" fill="white"/>
+<path d="M52.003 16H40V28.003H52.003V16Z" fill="white"/>
+<path d="M64.003 16H52V28.003H64.003V16Z" fill="white"/>
+<path d="M76.003 16H64V28.003H76.003V16Z" fill="white"/>
+<path d="M88.003 16H76V28.003H88.003V16Z" fill="white"/>
+<path d="M28.003 28H16V40.003H28.003V28Z" fill="white"/>
+<path d="M40.003 28H28V40.003H40.003V28Z" fill="white"/>
+<path d="M52.003 28H40V40.003H52.003V28Z" fill="white"/>
+<path d="M64.003 28H52V40.003H64.003V28Z" fill="white"/>
+<path d="M76.003 28H64V40.003H76.003V28Z" fill="white"/>
+<path d="M88.003 28H76V40.003H88.003V28Z" fill="white"/>
+<path d="M28.003 40H16V52.003H28.003V40Z" fill="white"/>
+<path d="M40.003 40H28V52.003H40.003V40Z" fill="white"/>
+<path d="M52.003 40H40V52.003H52.003V40Z" fill="white"/>
+<path d="M64.003 40H52V52.003H64.003V40Z" fill="white"/>
+<path d="M28.003 52H16V64.003H28.003V52Z" fill="white"/>
+<path d="M40.003 52H28V64.003H40.003V52Z" fill="white"/>
+<path d="M52.003 52H40V64.003H52.003V52Z" fill="white"/>
+<path d="M64.003 52H52V64.003H64.003V52Z" fill="white"/>
+<path d="M28.003 64H16V76.003H28.003V64Z" fill="white"/>
+<path d="M40.003 64H28V76.003H40.003V64Z" fill="white"/>
+<path d="M76.003 64H64V76.003H76.003V64Z" fill="white"/>
+<path d="M88.003 64H76V76.003H88.003V64Z" fill="white"/>
+<path d="M28.003 76H16V88.003H28.003V76Z" fill="white"/>
+<path d="M40.003 76H28V88.003H40.003V76Z" fill="white"/>
+<path d="M76.003 76H64V88.003H76.003V76Z" fill="white"/>
+<path d="M88.003 76H76V88.003H88.003V76Z" fill="white"/>
+</g>
+<defs>
+<clipPath id="clip0_2_177">
+<rect width="104" height="104" fill="white"/>
+</clipPath>
+</defs>
+</svg>

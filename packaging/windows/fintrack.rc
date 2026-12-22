@@ -1,0 +1,32 @@
+#include <winver.h>
+
+IDI_APP_ICON ICON "assets/fintrack-midnight.ico"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     0,1,0,0
+PRODUCTVERSION  0,1,0,0
+FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
+FILEFLAGS       0x0L
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+FILESUBTYPE     VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "Ashwin Chhawaniya (Java-Mx)\0"
+            VALUE "FileDescription",  "FinTrack-Rustpy - Offline-First Personal Finance Manager\0"
+            VALUE "FileVersion",      "0.1.0.0\0"
+            VALUE "InternalName",     "FinTrack\0"
+            VALUE "LegalCopyright",   "Copyright (c) 2026 Ashwin Chhawaniya (Java-Mx). MIT License.\0"
+            VALUE "OriginalFilename", "FinTrack.exe\0"
+            VALUE "ProductName",      "FinTrack-Rustpy\0"
+            VALUE "ProductVersion",   "0.1.0\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

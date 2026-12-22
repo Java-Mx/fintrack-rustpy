@@ -110,23 +110,23 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             .is_some_and(|(mx, my)| rect_contains(item_rect, mx, my));
         let selected = app.selection == idx || kf;
 
-        // Foreground-only state styling — NO border, NO rectangular outline, NO background container
-        let (fg, key_fg, underline) = if hovered {
+        // Foreground-only state styling — NO border, NO underline, NO rectangular outline, NO background container
+        let (fg, key_fg) = if hovered {
             if *is_quit {
-                (t.debt_warning, t.debt_warning, true)
+                (t.debt_warning, t.debt_warning)
             } else {
-                (t.text_bright, t.accent_primary, true)
+                (t.text_bright, t.accent_primary)
             }
         } else if selected {
             if *is_quit {
-                (t.debt_warning, t.debt_warning, false)
+                (t.debt_warning, t.debt_warning)
             } else {
-                (t.accent_primary, t.accent_primary, false)
+                (t.accent_primary, t.accent_primary)
             }
         } else if *is_quit {
-            (t.text_secondary, t.text_muted, false)
+            (t.text_secondary, t.text_muted)
         } else {
-            (t.text_primary, t.text_muted, false)
+            (t.text_primary, t.text_muted)
         };
 
         let left_part = format!("{icon}   {label}");
@@ -135,13 +135,10 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
         let key_len = key_part.chars().count();
         let spacer = " ".repeat((hit_w as usize).saturating_sub(left_len + key_len + 2));
 
-        let mut label_style = Style::default()
+        let label_style = Style::default()
             .fg(fg)
             .bg(t.bg_main)
             .add_modifier(Modifier::BOLD);
-        if underline {
-            label_style = label_style.add_modifier(Modifier::UNDERLINED);
-        }
 
         let line = Line::from(vec![
             Span::styled(" ", Style::default().bg(t.bg_main)),

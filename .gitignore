@@ -2,6 +2,14 @@
 /target
 **/*.rs.bk
 
+# Generated Windows release outputs and temporary staging
+/release/
+/packaging/windows/staging/
+
+# Python bytecode caches
+__pycache__/
+*.pyc
+
 # Local databases, backups & financial exports (never commit user financial data)
 *.sqlite
 *.sqlite3

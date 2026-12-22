@@ -42,12 +42,24 @@ pub struct Database {
 }
 
 impl Database {
-    pub fn open_default() -> Result<Self, DbError> {
+    pub fn default_data_dir() -> Result<PathBuf, DbError> {
+        if let Ok(custom) = std::env::var("FINTRACK_DATA_DIR") {
+            let trimmed = custom.trim();
+            if !trimmed.is_empty() {
+                let path = PathBuf::from(trimmed);
+                validate_safe_path(&path)?;
+                return Ok(path);
+            }
+        }
         let project_dirs =
             ProjectDirs::from("com", "PersonalFinanceManager", "PersonalFinanceManager")
                 .ok_or(DbError::DataDirectory)?;
-        let data_dir = project_dirs.data_dir();
-        fs::create_dir_all(data_dir)?;
+        Ok(project_dirs.data_dir().to_path_buf())
+    }
+
+    pub fn open_default() -> Result<Self, DbError> {
+        let data_dir = Self::default_data_dir()?;
+        fs::create_dir_all(&data_dir)?;
         Self::open(data_dir.join("finance.sqlite3"))
     }
 

@@ -19,6 +19,12 @@ thiserror = "2.0"
 [dev-dependencies]
 tempfile = "3.27"
 
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
 [package.metadata.deb]
 maintainer = "Ashwin Chhawaniya <96059233+Java-Mx@users.noreply.github.com>"
 copyright = "2026, Ashwin Chhawaniya (Java-Mx)"

@@ -163,6 +163,46 @@ mod tests {
         assert!(!home_text.contains('╯'));
         assert_eq!(app.hitboxes.len(), 3);
 
+        // Regression: NO homepage menu item (Dashboard, Settings, Quit) may render UNDERLINED
+        // or any decorative bottom line in normal, selected, hovered, or keyboard-focused states.
+        let home_hitboxes = app.hitboxes.clone();
+        for (idx, hb) in home_hitboxes.iter().enumerate().take(3) {
+            let item_area = hb.area;
+            let states = [
+                (idx, None, None, "selected"),
+                (0, Some((item_area.x + 2, item_area.y)), None, "hovered"),
+                (0, None, Some(idx), "keyboard-focused"),
+            ];
+            for (sel, mouse, kf, state_name) in states {
+                app.selection = sel;
+                app.mouse_position = mouse;
+                app.keyboard_focus = kf;
+                terminal.draw(|frame| draw(frame, &mut app)).unwrap();
+                let buf = terminal.backend().buffer();
+                for y in 0..buf.area.height {
+                    for x in 0..buf.area.width {
+                        let cell = &buf[(x, y)];
+                        assert!(
+                            !cell.modifier.contains(ratatui::style::Modifier::UNDERLINED),
+                            "Unexpected UNDERLINED cell at ({x},{y}) on homepage item {idx} ({state_name})"
+                        );
+                    }
+                }
+                // Row directly beneath the menu item must remain clean blank background
+                let below_y = item_area.y + 1;
+                let below_row: String = (item_area.x..item_area.x + item_area.width)
+                    .map(|x| buf[(x, below_y)].symbol())
+                    .collect();
+                assert!(
+                    below_row.trim().is_empty(),
+                    "Unexpected decoration beneath homepage item {idx} ({state_name}): {below_row:?}"
+                );
+            }
+        }
+        app.selection = 0;
+        app.mouse_position = None;
+        app.keyboard_focus = None;
+
         // 2. Dashboard: Compact 2-row Utility Bar matching Footer height (`NAV_STRIP_HEIGHT = 2`)
         // Old header items MUST NOT appear in the utility bar!
         app.screen = Screen::Dashboard;
@@ -822,9 +862,17 @@ mod tests {
             fs::write(Path::new(&out_dir).join(format!("{name}.frame")), out).unwrap();
         };
 
-        // 1. Homepage (completely borderless menu) + hover state
+        // 1. Homepage (completely borderless menu, zero underline) + hover states
         app.screen = Screen::Home;
         dump("v5_01_home_120x40", 120, 40, &mut app);
+        let home_dashboard_hit = app
+            .hitboxes
+            .iter()
+            .find(|h| h.action == UiAction::HomeSelect(0))
+            .unwrap()
+            .area;
+        app.mouse_position = Some((home_dashboard_hit.x + 2, home_dashboard_hit.y));
+        dump("v5_02_home_hover_dashboard_120x40", 120, 40, &mut app);
         let home_settings_hit = app
             .hitboxes
             .iter()
@@ -896,6 +944,25 @@ mod tests {
         app.open_transaction_form(TransactionKind::CashReceived);
         dump("v5_14_dialog_transaction_120x40", 120, 40, &mut app);
         app.form_mode = None;
+
+        // 8. Additional documentation screens: Transactions, Reports, Settings (General & Backup)
+        app.screen = Screen::Transactions;
+        app.refresh(&database).unwrap();
+        dump("v5_15_transactions_120x40", 120, 40, &mut app);
+
+        app.screen = Screen::Reports;
+        app.refresh(&database).unwrap();
+        dump("v5_16_reports_120x40", 120, 40, &mut app);
+
+        app.screen = Screen::Dashboard;
+        app.handle_action(UiAction::OpenSettingsModal, &mut database)
+            .unwrap();
+        app.settings_section = SettingsSection::GeneralPreferences;
+        dump("v5_17_settings_general_120x40", 120, 40, &mut app);
+
+        app.settings_section = SettingsSection::Backup;
+        dump("v5_18_settings_backup_120x40", 120, 40, &mut app);
+        app.settings_modal = false;
     }
 
     fn color_to_hex(color: ratatui::style::Color, default: (u8, u8, u8)) -> String {
