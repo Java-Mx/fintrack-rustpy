@@ -16,7 +16,7 @@
   />
 </picture>
 
-# Finbit
+# FinTrack-RustPy
 
 **Offline-first personal finance manager for the terminal — built in Rust with Ratatui, Crossterm, and SQLite**
 
