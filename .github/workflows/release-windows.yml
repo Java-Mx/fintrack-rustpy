@@ -107,7 +107,7 @@ jobs:
           if (Test-Path $installDir) { throw "Install directory remained after uninstall!" }
 
       - name: Upload Release Artifacts to Workflow Run
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: finbit-windows-${{ env.RELEASE_TAG }}
           path: release/v${{ env.RELEASE_VER }}/
