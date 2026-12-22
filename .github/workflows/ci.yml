@@ -31,7 +31,7 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --all-targets
       - run: cargo build --release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.os == 'windows-latest'
         with:
           name: finbit-windows-x64
@@ -47,7 +47,7 @@ jobs:
       - run: cargo build --release
       - run: cargo install cargo-deb --locked
       - run: cargo deb --no-build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: finbit-linux-deb
           path: target/debian/*.deb
@@ -61,7 +61,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: bash packaging/macos/build-app.sh
       - run: ditto -c -k --sequesterRsrc --keepParent "target/macos/Personal Finance Manager.app" target/macos/personal-finance-manager-macos.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: finbit-macos-app
           path: target/macos/personal-finance-manager-macos.zip
