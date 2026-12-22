@@ -1,6 +1,6 @@
-# Contributing to Finbit
+# Contributing to FinTrack-RustPy
 
-Thank you for your interest in contributing to **Finbit** (`fintrack-rustpy`). Whether you are reporting a bug, improving documentation, fixing a UI layout edge case, or strengthening the accounting engine, your contributions are appreciated.
+Thank you for your interest in contributing to **FinTrack-RustPy** (`fintrack-rustpy`). Whether you are reporting a bug, improving documentation, fixing a UI layout edge case, or strengthening the accounting engine, your contributions are appreciated.
 
 By participating in this project, you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -36,7 +36,7 @@ See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for deeper technical notes on d
 - **Keep SQLite queries parameterized** (`rusqlite::params!`). Never interpolate user-controlled values into SQL strings.
 - **Database migrations are append-only.** Never modify an existing numbered SQL file in `migrations/`; add a new numbered migration and increment `CURRENT_SCHEMA_VERSION`.
 - **Keep rendering pure and fast.** Do not execute blocking I/O or database queries inside Ratatui `draw` functions.
-- **Keep Finbit strictly offline-first.** Do not introduce telemetry, analytics, or unrequested network dependencies.
+- **Keep FinTrack-RustPy strictly offline-first.** Do not introduce telemetry, analytics, or unrequested network dependencies.
 
 ### Naming Conventions
 - **Rust modules & files**: `snake_case` (e.g., `src/keybindings.rs`, `src/ui/components.rs`).
@@ -80,7 +80,7 @@ Before opening an issue, please search existing [GitHub Issues](https://github.c
 
 Use the **Feature Request** issue template to describe:
 - The personal finance or usability problem you are solving.
-- How the feature fits Finbit's offline-first, exact-accounting principles.
+- How the feature fits FinTrack-RustPy's offline-first, exact-accounting principles.
 - Any database schema or keyboard-navigation implications.
 
 For substantial changes, opening an issue for discussion before writing code helps ensure alignment with the project's direction.

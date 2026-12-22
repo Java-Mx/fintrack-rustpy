@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Finbit (`fintrack-rustpy`) is currently in active pre-1.0 development (`0.1.0`) on the `main` branch.
+FinTrack-RustPy (`fintrack-rustpy`) is currently in active pre-1.0 development (`0.1.0`) on the `main` branch.
 
 | Version / Branch | Supported |
 | --- | --- |
@@ -13,11 +13,11 @@ Finbit (`fintrack-rustpy`) is currently in active pre-1.0 development (`0.1.0`) 
 
 ## Security Architecture & Known Boundaries
 
-Finbit is designed as an offline-first local terminal application:
+FinTrack-RustPy is designed as an offline-first local terminal application:
 - **Zero network activity**: The application makes no outbound or inbound network connections and includes no telemetry or remote sync dependencies.
 - **Database safety**: All SQL queries are parameterized via `rusqlite`, foreign-key enforcement (`PRAGMA foreign_keys = ON`) and WAL journaling are enabled, writes run in SQLite transactions, and restore operations validate `PRAGMA integrity_check`, `PRAGMA foreign_key_check`, schema version, and core tables before replacing the active database.
 - **Input & export hardening**: Paths reject traversal (`..`) and control characters; text fields reject ANSI escape sequences, NUL bytes, and Unicode bidirectional override characters; financial amounts enforce exact integer minor units (`i64`) with overflow bounds (`MAX_AMOUNT_CENTS`); CSV exports neutralize leading formula characters (`=`, `+`, `-`, `@`, `\t`, `\r`).
-- **Plaintext local storage**: Finbit does **not** currently encrypt the local SQLite database, backups, or CSV exports at rest. Protect your device with OS full-disk encryption (BitLocker, FileVault, or LUKS) and store backup files in private directories.
+- **Plaintext local storage**: FinTrack-RustPy does **not** currently encrypt the local SQLite database, backups, or CSV exports at rest. Protect your device with OS full-disk encryption (BitLocker, FileVault, or LUKS) and store backup files in private directories.
 
 ---
 

@@ -2,7 +2,7 @@
 name = "personal-finance-manager"
 version = "0.1.0"
 edition = "2024"
-description = "Finbit — Offline-first personal finance manager for the terminal"
+description = "FinTrack-RustPy — Offline-first personal finance manager for the terminal"
 license = "MIT"
 readme = "README.md"
 homepage = "https://github.com/Java-Mx/fintrack-rustpy"

@@ -1,12 +1,12 @@
 name: Bug Report
-description: Report a bug, UI defect, keyboard issue, or accounting error in Finbit.
+description: Report a bug, UI defect, keyboard issue, or accounting error in FinTrack-RustPy.
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting a bug in **Finbit**.
+        Thank you for reporting a bug in **FinTrack-RustPy**.
         Please **do not** attach personal `finance.sqlite3` files or sensitive financial records.
         For security vulnerabilities, use private reporting as described in `SECURITY.md`.
   - type: textarea

@@ -1,6 +1,6 @@
-# Build, Packaging & Deployment Guide — Finbit
+# Build, Packaging & Deployment Guide — FinTrack-RustPy
 
-Finbit is distributed as a self-contained native executable with SQLite bundled statically via `rusqlite`. No external database daemon, runtime interpreter, or internet connection is required on the target machine.
+FinTrack-RustPy is distributed as a self-contained native executable with SQLite bundled statically via `rusqlite`. No external database daemon, runtime interpreter, or internet connection is required on the target machine.
 
 ---
 
@@ -16,7 +16,7 @@ Output locations:
 - **Windows**: `target\release\personal-finance-manager.exe`
 - **Linux / macOS**: `target/release/personal-finance-manager`
 
-Because Finbit is an interactive terminal application, launch it from a terminal emulator (Windows Terminal, PowerShell, GNOME Terminal, Kitty, Alacritty, iTerm2, or macOS Terminal) so an interactive TTY is available.
+Because FinTrack-RustPy is an interactive terminal application, launch it from a terminal emulator (Windows Terminal, PowerShell, GNOME Terminal, Kitty, Alacritty, iTerm2, or macOS Terminal) so an interactive TTY is available.
 
 ---
 
@@ -63,5 +63,5 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) runs automatically on `
 
 ## 4. Upgrading & Uninstalling
 
-- **Upgrading**: Replace the existing binary or install the newer package. On first run, Finbit automatically executes any pending append-only SQLite migrations in `migrations/` without deleting existing data. Creating a backup via **Tools → Backup Database** before upgrading is recommended.
+- **Upgrading**: Replace the existing binary or install the newer package. On first run, FinTrack-RustPy automatically executes any pending append-only SQLite migrations in `migrations/` without deleting existing data. Creating a backup via **Tools → Backup Database** before upgrading is recommended.
 - **Uninstalling**: Remove the binary or uninstall the OS package. If you also want to erase your financial records, manually delete the application-data directory shown in **Settings → Database Info** along with any backup or CSV files.

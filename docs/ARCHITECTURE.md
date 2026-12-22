@@ -1,12 +1,12 @@
-# Architecture Overview — Finbit
+# Architecture Overview — FinTrack-RustPy
 
-This document describes the technical architecture, accounting model, database schema, event routing pipeline, and rendering design of **Finbit** (`fintrack-rustpy`).
+This document describes the technical architecture, accounting model, database schema, event routing pipeline, and rendering design of **FinTrack-RustPy** (`fintrack-rustpy`).
 
 ---
 
 ## 1. High-Level Layers
 
-Finbit is structured into four cleanly separated layers inside a single native Rust binary:
+FinTrack-RustPy is structured into four cleanly separated layers inside a single native Rust binary:
 
 ```text
 ┌───────────────────────────────────────────────────────────────────┐

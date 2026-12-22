@@ -36,7 +36,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: matrix.os == 'windows-latest'
         with:
-          name: finbit-windows-x64
+          name: fintrack-windows-x64
           path: target/release/personal-finance-manager.exe
 
   deb:
@@ -53,7 +53,7 @@ jobs:
       - run: cargo deb --no-build
       - uses: actions/upload-artifact@v7
         with:
-          name: finbit-linux-deb
+          name: fintrack-linux-deb
           path: target/debian/*.deb
 
   macos-app:
@@ -69,5 +69,5 @@ jobs:
       - run: ditto -c -k --sequesterRsrc --keepParent "target/macos/Personal Finance Manager.app" target/macos/personal-finance-manager-macos.zip
       - uses: actions/upload-artifact@v7
         with:
-          name: finbit-macos-app
+          name: fintrack-macos-app
           path: target/macos/personal-finance-manager-macos.zip
