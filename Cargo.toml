@@ -1,0 +1,33 @@
+[package]
+name = "personal-finance-manager"
+version = "0.1.0"
+edition = "2024"
+description = "Finbit — Offline-first personal finance manager for the terminal"
+license = "MIT"
+readme = "README.md"
+homepage = "https://github.com/Java-Mx/fintrack-rustpy"
+repository = "https://github.com/Java-Mx/fintrack-rustpy"
+
+[dependencies]
+chrono = { version = "0.4.46", features = ["serde"] }
+crossterm = "0.28.1"
+directories = "6.0"
+ratatui = { version = "0.29.0", features = ["crossterm"] }
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+thiserror = "2.0"
+
+[dev-dependencies]
+tempfile = "3.27"
+
+[package.metadata.deb]
+maintainer = "Ashwin Chhawaniya <96059233+Java-Mx@users.noreply.github.com>"
+copyright = "2026, Ashwin Chhawaniya (Java-Mx)"
+license-file = ["LICENSE", "0"]
+extended-description = "Offline-first personal finance management in a keyboard-driven terminal interface."
+depends = "$auto"
+section = "utility"
+priority = "optional"
+assets = [
+    ["target/release/personal-finance-manager", "usr/bin/", "755"],
+    ["README.md", "usr/share/doc/personal-finance-manager/README.md", "644"],
+]

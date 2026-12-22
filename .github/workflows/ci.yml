@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test & Build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - run: cargo fmt --all -- --check
+      - run: cargo check --all-targets
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test --all-targets
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'windows-latest'
+        with:
+          name: finbit-windows-x64
+          path: target/release/personal-finance-manager.exe
+
+  deb:
+    name: Package Debian (.deb)
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - run: cargo install cargo-deb --locked
+      - run: cargo deb --no-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finbit-linux-deb
+          path: target/debian/*.deb
+
+  macos-app:
+    name: Package macOS (.app)
+    runs-on: macos-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash packaging/macos/build-app.sh
+      - run: ditto -c -k --sequesterRsrc --keepParent "target/macos/Personal Finance Manager.app" target/macos/personal-finance-manager-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finbit-macos-app
+          path: target/macos/personal-finance-manager-macos.zip

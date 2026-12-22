@@ -1,0 +1,40 @@
+name: Feature Request
+description: Propose a new feature, accounting tool, or usability improvement for Finbit.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve **Finbit**!
+        Remember that Finbit is strictly offline-first and uses exact integer minor-unit accounting.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What personal finance workflow or usability gap does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how the feature should work (UI, keyboard/mouse interactions, accounting rules).
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any alternative designs or workarounds you considered.
+    validations:
+      required: false
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Alignment Checks
+      options:
+        - label: This proposal preserves offline-first local storage (no telemetry or mandatory network access).
+          required: false
+        - label: I have searched existing issues to confirm this is not a duplicate request.
+          required: true

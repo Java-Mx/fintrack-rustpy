@@ -1,0 +1,30 @@
+# Rust build artifacts
+/target
+**/*.rs.bk
+
+# Local databases, backups & financial exports (never commit user financial data)
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.csv
+finance-backup-*.sqlite3
+finance.before-restore.sqlite3
+
+# Environment & secrets
+.env
+.env.*
+
+# Visual regression temporary frame dumps
+/tmp-frames
+/frames_*
+*.frame
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,116 @@
+mod app;
+mod db;
+mod finance;
+mod keybindings;
+mod models;
+mod ui;
+
+use std::{io, panic};
+
+use crossterm::{
+    event::{
+        self, DisableMouseCapture, EnableMouseCapture, Event, KeyEventKind,
+        KeyboardEnhancementFlags, PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
+    },
+    execute,
+    terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
+};
+use ratatui::{Terminal, backend::CrosstermBackend};
+
+use crate::{app::App, db::Database, ui::draw};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut database = Database::open_default()?;
+    let mut app = App::new(&database)?;
+
+    enable_raw_mode()?;
+    let mut stdout = io::stdout();
+    execute!(stdout, EnterAlternateScreen, EnableMouseCapture)?;
+    // Best-effort keyboard enhancement for KeyEventKind::Release on supported terminals
+    let enhanced_keys = execute!(
+        stdout,
+        PushKeyboardEnhancementFlags(KeyboardEnhancementFlags::REPORT_EVENT_TYPES)
+    )
+    .is_ok();
+    let backend = CrosstermBackend::new(stdout);
+    let mut terminal = Terminal::new(backend)?;
+
+    let original_hook = panic::take_hook();
+    panic::set_hook(Box::new(move |info| {
+        let _ = disable_raw_mode();
+        if enhanced_keys {
+            let _ = execute!(io::stdout(), PopKeyboardEnhancementFlags);
+        }
+        let _ = execute!(io::stdout(), DisableMouseCapture, LeaveAlternateScreen);
+        original_hook(info);
+    }));
+
+    let result = run(&mut terminal, &mut app, &mut database);
+
+    disable_raw_mode()?;
+    if enhanced_keys {
+        let _ = execute!(terminal.backend_mut(), PopKeyboardEnhancementFlags);
+    }
+    execute!(
+        terminal.backend_mut(),
+        DisableMouseCapture,
+        LeaveAlternateScreen
+    )?;
+    terminal.show_cursor()?;
+    result?;
+    Ok(())
+}
+
+fn run(
+    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
+    app: &mut App,
+    database: &mut Database,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut redraw = true;
+    let mut next_clock_tick = std::time::Instant::now() + std::time::Duration::from_secs(1);
+    loop {
+        if redraw {
+            app.refresh_clock();
+            terminal.draw(|frame| draw(frame, app))?;
+            redraw = false;
+        }
+        let timeout = next_clock_tick.saturating_duration_since(std::time::Instant::now());
+        if event::poll(timeout)? {
+            match event::read()? {
+                Event::Key(key) => {
+                    if matches!(
+                        key.kind,
+                        KeyEventKind::Press | KeyEventKind::Release | KeyEventKind::Repeat
+                    ) {
+                        if app.handle_key_event(key, database)? {
+                            break;
+                        }
+                        redraw = true;
+                    }
+                }
+                Event::Mouse(mouse) => {
+                    let old_hover = app.hovered_hitbox;
+                    if app.handle_mouse(mouse, database)? {
+                        break;
+                    }
+                    redraw |= old_hover != app.hovered_hitbox
+                        || !matches!(mouse.kind, crossterm::event::MouseEventKind::Moved);
+                }
+                Event::Resize(_, _) => {
+                    terminal.autoresize()?;
+                    redraw = true;
+                }
+                _ => {}
+            }
+        }
+        if std::time::Instant::now() >= next_clock_tick {
+            let previous_time = app.format_time();
+            app.refresh_clock();
+            if app.format_time() != previous_time {
+                redraw = true;
+            }
+            next_clock_tick = std::time::Instant::now() + std::time::Duration::from_secs(1);
+        }
+    }
+    Ok(())
+}

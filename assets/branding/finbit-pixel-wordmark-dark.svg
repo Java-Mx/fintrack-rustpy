@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 92" width="620" height="92" role="img" aria-label="Finbit (FINTRACK)">
+  <defs>
+    <linearGradient id="finbit-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#388BFD" />
+      <stop offset="50%" stop-color="#58A6FF" />
+      <stop offset="100%" stop-color="#A371F7" />
+    </linearGradient>
+  </defs>
+  <g fill="url(#finbit-grad)" shape-rendering="crispEdges">
+    <rect x="20" y="16" width="20" height="20" />
+    <rect x="40" y="16" width="20" height="20" />
+    <rect x="60" y="16" width="20" height="20" />
+    <rect x="100" y="16" width="20" height="20" />
+    <rect x="140" y="16" width="20" height="20" />
+    <rect x="160" y="16" width="20" height="20" />
+    <rect x="180" y="16" width="20" height="20" />
+    <rect x="220" y="16" width="20" height="20" />
+    <rect x="240" y="16" width="20" height="20" />
+    <rect x="260" y="16" width="20" height="20" />
+    <rect x="300" y="16" width="20" height="20" />
+    <rect x="320" y="16" width="20" height="20" />
+    <rect x="340" y="16" width="20" height="20" />
+    <rect x="380" y="16" width="20" height="20" />
+    <rect x="400" y="16" width="20" height="20" />
+    <rect x="420" y="16" width="20" height="20" />
+    <rect x="460" y="16" width="20" height="20" />
+    <rect x="480" y="16" width="20" height="20" />
+    <rect x="500" y="16" width="20" height="20" />
+    <rect x="540" y="16" width="20" height="20" />
+    <rect x="580" y="16" width="20" height="20" />
+    <rect x="20" y="36" width="20" height="20" />
+    <rect x="100" y="36" width="20" height="20" />
+    <rect x="140" y="36" width="20" height="20" />
+    <rect x="180" y="36" width="20" height="20" />
+    <rect x="240" y="36" width="20" height="20" />
+    <rect x="300" y="36" width="20" height="20" />
+    <rect x="320" y="36" width="20" height="20" />
+    <rect x="380" y="36" width="20" height="20" />
+    <rect x="420" y="36" width="20" height="20" />
+    <rect x="460" y="36" width="20" height="20" />
+    <rect x="540" y="36" width="20" height="20" />
+    <rect x="560" y="36" width="20" height="20" />
+    <rect x="20" y="56" width="20" height="20" />
+    <rect x="100" y="56" width="20" height="20" />
+    <rect x="140" y="56" width="20" height="20" />
+    <rect x="180" y="56" width="20" height="20" />
+    <rect x="240" y="56" width="20" height="20" />
+    <rect x="300" y="56" width="20" height="20" />
+    <rect x="340" y="56" width="20" height="20" />
+    <rect x="380" y="56" width="20" height="20" />
+    <rect x="420" y="56" width="20" height="20" />
+    <rect x="460" y="56" width="20" height="20" />
+    <rect x="480" y="56" width="20" height="20" />
+    <rect x="500" y="56" width="20" height="20" />
+    <rect x="540" y="56" width="20" height="20" />
+    <rect x="580" y="56" width="20" height="20" />
+  </g>
+</svg>

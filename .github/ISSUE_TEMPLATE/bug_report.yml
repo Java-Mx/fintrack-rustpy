@@ -1,0 +1,70 @@
+name: Bug Report
+description: Report a bug, UI defect, keyboard issue, or accounting error in Finbit.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug in **Finbit**.
+        Please **do not** attach personal `finance.sqlite3` files or sensitive financial records.
+        For security vulnerabilities, use private reporting as described in `SECURITY.md`.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the bug.
+      placeholder: Describe the unexpected behavior...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Step-by-step instructions (including keys pressed or mouse clicks).
+      placeholder: |
+        1. Launch `cargo run`
+        2. Open Dashboard -> ...
+        3. Press ...
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Windows
+        - Linux
+        - macOS
+    validations:
+      required: true
+  - type: input
+    id: terminal
+    attributes:
+      label: Terminal Emulator & Size
+      description: e.g., Windows Terminal (120x40), Kitty, Alacritty, macOS Terminal
+      placeholder: Windows Terminal (120x40)
+    validations:
+      required: true
+  - type: input
+    id: rust_version
+    attributes:
+      label: Rust Version
+      description: Output of `rustc --version`
+      placeholder: rustc 1.85.0
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or Redacted Logs
+      description: Optional screenshots (ensure personal financial data is redacted).
+    validations:
+      required: false
