@@ -1,5 +1,5 @@
 """Parts IV, V, and VI: Complete Troubleshooting Handbook, FAQ & Error Reference,
-and Financial & Accounting Reference for FinTrack-Rustpy v0.1.0."""
+and Financial & Accounting Reference for FinTrack-Rustpy v0.2.0."""
 
 from pdf_engine import (
     add_bullets,
@@ -44,9 +44,9 @@ def append_install_troubleshooting(story: list, styles: dict) -> None:
     _add_troubleshoot_entry(
         story, styles,
         "Installer Will Not Open or Windows SmartScreen Blocks Execution",
-        "Double-clicking FinTrack-v0.1.0-Windows-x64-Setup.exe displays 'Windows protected your PC' or fails silently.",
-        "Unsigned v0.1.0 release binary (no EV/OV Authenticode certificate yet), partial download corruption, or Windows Zone.Identifier download block.",
-        "Run Get-FileHash .\\FinTrack-v0.1.0-Windows-x64-Setup.exe -Algorithm SHA256 and compare against FinTrack-v0.1.0-SHA256SUMS.txt.",
+        "Double-clicking FinTrack-v0.2.0-Windows-x64-Setup.exe displays 'Windows protected your PC' or fails silently.",
+        "Unsigned v0.2.0 release binary (no EV/OV Authenticode certificate yet), partial download corruption, or Windows Zone.Identifier download block.",
+        "Run Get-FileHash .\\FinTrack-v0.2.0-Windows-x64-Setup.exe -Algorithm SHA256 and compare against FinTrack-v0.2.0-SHA256SUMS.txt.",
         "If hashes do not match, re-download from official GitHub Releases. If hashes match identically, click 'More info -> Run anyway' (or Unblock-File on the verified installer). Never bypass SmartScreen on a mismatched hash.",
         "Setup wizard opens displaying FinTrack Midnight sidebar artwork and MIT License screen.",
         "Never disable Microsoft Defender or Windows SmartScreen globally. Escalate via GitHub Issues if official release hashes mismatch.",
@@ -65,17 +65,17 @@ def append_install_troubleshooting(story: list, styles: dict) -> None:
         story, styles,
         "MSIX Installation Fails or Publisher Cannot Be Verified",
         "App Installer or Add-AppxPackage fails with 0x800B0109 (untrusted root), 0x80073CFF (sideload/signature), or publisher verification error.",
-        "Unsigned v0.1.0 MSIX artifact, or self-signed test certificate not trusted by Windows.",
-        "Run Get-AuthenticodeSignature .\\FinTrack-v0.1.0-Windows-x64.msix | Format-List Status, SignerCertificate.",
-        "For end-user installation without a publicly signed MSIX, use FinTrack-v0.1.0-Windows-x64-Setup.exe or the Portable ZIP instead. Maintainers must sign MSIX with a trusted certificate matching CN=Ashwin Chhawaniya (Java-Mx).",
-        "Get-AppxPackage JavaMx.FinTrackRustpy lists version 0.1.0.0 once installed from a properly signed MSIX.",
+        "Unsigned v0.2.0 MSIX artifact, or self-signed test certificate not trusted by Windows.",
+        "Run Get-AuthenticodeSignature .\\FinTrack-v0.2.0-Windows-x64.msix | Format-List Status, SignerCertificate.",
+        "For end-user installation without a publicly signed MSIX, use FinTrack-v0.2.0-Windows-x64-Setup.exe or the Portable ZIP instead. Maintainers must sign MSIX with a trusted certificate matching CN=Ashwin Chhawaniya (Java-Mx).",
+        "Get-AppxPackage JavaMx.FinTrackRustpy lists version 0.2.0.0 once installed from a properly signed MSIX.",
         "Never install untrusted root certificates from third parties into LocalMachine\\Root.",
     )
     _add_troubleshoot_entry(
         story, styles,
         "WinGet Cannot Find Package, Existing Install Conflict, or Missing Start Menu Shortcut",
         "winget install reports 'No package found'; Setup detects existing installation; Start Menu folder does not appear immediately.",
-        "v0.1.0 WinGet community manifest not yet merged upstream; previous install still registered under AppId {A7C5E8F1-4B92-4D31-8E6F-9A2C1D7B5E04}; Windows Start Menu search index lag.",
+        "v0.2.0 WinGet community manifest not yet merged upstream; previous install still registered under AppId {A7C5E8F1-4B92-4D31-8E6F-9A2C1D7B5E04}; Windows Start Menu search index lag.",
         "Check %APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Fintrack\\ directly in File Explorer; run winget source update.",
         "If WinGet does not yet list Fintrack, install directly via the GitHub Release Setup.exe. Re-running Setup.exe over an existing install safely upgrades binaries in place without duplicating entries. Sign out/in or search 'Fintrack' if Start Menu index lags.",
         "Start Menu\\Programs\\Fintrack\\Fintrack.lnk launches Fintrack cleanly.",
@@ -264,7 +264,7 @@ def append_part_5(story: list, styles: dict) -> None:
         "FinTrack-Rustpy does not expose numeric error codes; instead, it reports structured domain errors via "
         "<font name='Consolas' size='9'>DbError</font> and inline status messages prefixed with "
         "<font name='Consolas' size='9'>[×]</font> (error) or <font name='Consolas' size='9'>[!]</font> (warning). "
-        "The table below lists actual messages verified in the v0.1.0 Rust source.",
+        "The table below lists actual messages verified in the v0.2.0 Rust source.",
         styles,
     )
     err_rows = [

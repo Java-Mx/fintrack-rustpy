@@ -190,6 +190,20 @@ fn draw_month_end_review(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
     let inner = inset_rect(area, PAD_DIALOG_X, PAD_DIALOG_Y);
     let r = app.month_end_review.clone();
     let period_status = if r.locked { "Locked" } else { "Open" };
+    let nw = app
+        .amount_spec(
+            &[
+                r.opening_cents,
+                r.total_inflows_cents,
+                r.total_outflows_cents,
+                r.net_cash_flow_cents,
+                r.closing_cents,
+                r.receivables_cents,
+                r.liabilities_cents,
+            ],
+            4,
+        )
+        .number_width;
 
     let items = [
         (
@@ -202,7 +216,7 @@ fn draw_month_end_review(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
             "Opening Cash Balance",
             format!(
                 "{} ({})",
-                app.format_amount(r.opening_cents),
+                app.format_amount_aligned(r.opening_cents, nw),
                 r.opening_source
             ),
             t.text_primary,
@@ -212,7 +226,7 @@ fn draw_month_end_review(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
             "Total Received",
             format!(
                 "{}  (Income: {})",
-                app.format_amount(r.total_inflows_cents),
+                app.format_amount_aligned(r.total_inflows_cents, nw),
                 app.format_amount(r.cash_received_cents)
             ),
             t.incoming,
@@ -222,7 +236,7 @@ fn draw_month_end_review(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
             "Total Paid",
             format!(
                 "{}  (Expenses: {})",
-                app.format_amount(r.total_outflows_cents),
+                app.format_amount_aligned(r.total_outflows_cents, nw),
                 app.format_amount(r.expenses_cents)
             ),
             t.outgoing,
@@ -230,7 +244,7 @@ fn draw_month_end_review(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
         ),
         (
             "Net Cash Flow",
-            app.format_amount(r.net_cash_flow_cents),
+            app.format_amount_aligned(r.net_cash_flow_cents, nw),
             if r.net_cash_flow_cents >= 0 {
                 t.incoming
             } else {
@@ -240,7 +254,7 @@ fn draw_month_end_review(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
         ),
         (
             "Closing Cash Balance",
-            app.format_amount(r.closing_cents),
+            app.format_amount_aligned(r.closing_cents, nw),
             if r.closing_cents >= 0 {
                 t.accent_primary
             } else {
@@ -250,7 +264,7 @@ fn draw_month_end_review(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
         ),
         (
             "Receivables Outstanding",
-            app.format_amount(r.receivables_cents),
+            app.format_amount_aligned(r.receivables_cents, nw),
             if r.receivables_cents > 0 {
                 t.incoming
             } else {
@@ -260,7 +274,7 @@ fn draw_month_end_review(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
         ),
         (
             "Liabilities Outstanding",
-            app.format_amount(r.liabilities_cents),
+            app.format_amount_aligned(r.liabilities_cents, nw),
             if r.liabilities_cents > 0 {
                 t.debt_warning
             } else {
@@ -494,6 +508,13 @@ fn draw_opening_balances(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
 
     let inner = inset_rect(area, PAD_DIALOG_X, PAD_DIALOG_Y);
     let r = app.month_end_review.clone();
+    let ob_vals: Vec<i64> = app
+        .period_balances
+        .iter()
+        .map(|b| b.opening_cents)
+        .chain([r.previous_month_closing_cents, r.opening_cents])
+        .collect();
+    let ob_nw = app.amount_spec(&ob_vals, 4).number_width;
 
     let summary = [
         (
@@ -510,7 +531,7 @@ fn draw_opening_balances(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
             "Previous Month Closing",
             format!(
                 "{} ({})",
-                app.format_amount(r.previous_month_closing_cents),
+                app.format_amount_aligned(r.previous_month_closing_cents, ob_nw),
                 r.previous_period_key
             ),
             t.text_secondary,
@@ -520,7 +541,7 @@ fn draw_opening_balances(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
             "Opening Balance",
             format!(
                 "{} ({})",
-                app.format_amount(r.opening_cents),
+                app.format_amount_aligned(r.opening_cents, ob_nw),
                 r.opening_source
             ),
             t.accent_primary,
@@ -575,7 +596,7 @@ fn draw_opening_balances(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
                 let text = format!(
                     "{} · {} · {} ({}) · {}",
                     bal.period,
-                    app.format_amount(bal.opening_cents),
+                    app.format_amount_aligned(bal.opening_cents, ob_nw),
                     bal.source,
                     lock_tag,
                     note
@@ -694,15 +715,23 @@ fn draw_balance_reconciliation(frame: &mut Frame<'_>, app: &mut App, screen: Rec
     let notes_input = app.tool_fields.get(1).cloned().unwrap_or_default();
     let parsed_exp = parse_signed_cents(&exp_input).ok();
     let diff = parsed_exp.map(|e| e - calc_cents);
+    let mut rec_vals = vec![calc_cents];
+    if let Some(e) = parsed_exp {
+        rec_vals.push(e);
+    }
+    if let Some(d) = diff {
+        rec_vals.push(d);
+    }
+    let rec_nw = app.amount_spec(&rec_vals, 4).number_width;
 
     let (diff_str, status_str, status_color) = match diff {
         Some(0) => (
-            app.format_amount(0),
+            app.format_amount_aligned(0, rec_nw),
             "Matched".to_string(),
             t.accent_primary,
         ),
         Some(d) => (
-            app.format_amount(d),
+            app.format_amount_aligned(d, rec_nw),
             "Discrepancy".to_string(),
             t.debt_warning,
         ),
@@ -722,14 +751,14 @@ fn draw_balance_reconciliation(frame: &mut Frame<'_>, app: &mut App, screen: Rec
         ),
         (
             "Calculated Balance",
-            app.format_amount(calc_cents),
+            app.format_amount_aligned(calc_cents, rec_nw),
             t.accent_primary,
             true,
         ),
         (
             "Expected Balance",
             parsed_exp
-                .map(|c| app.format_amount(c))
+                .map(|c| app.format_amount_aligned(c, rec_nw))
                 .unwrap_or_else(|| "—".into()),
             t.text_primary,
             true,
@@ -848,12 +877,26 @@ fn draw_financial_summary(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
         .closing_cents
         .saturating_add(r.receivables_cents)
         .saturating_sub(r.liabilities_cents);
+    let fs_nw = app
+        .amount_spec(
+            &[
+                r.closing_cents,
+                r.receivables_cents,
+                r.liabilities_cents,
+                net_worth_cash_plus_rec_minus_liab,
+                r.cash_received_cents,
+                r.expenses_cents,
+                r.contributions_cents,
+            ],
+            4,
+        )
+        .number_width;
 
     let items = [
         ("Period", period_label(app.period), t.text_primary, true),
         (
             "Cash Position (Asset)",
-            app.format_amount(r.closing_cents),
+            app.format_amount_aligned(r.closing_cents, fs_nw),
             if r.closing_cents >= 0 {
                 t.incoming
             } else {
@@ -863,13 +906,13 @@ fn draw_financial_summary(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
         ),
         (
             "Receivables (Asset)",
-            app.format_amount(r.receivables_cents),
+            app.format_amount_aligned(r.receivables_cents, fs_nw),
             t.incoming,
             true,
         ),
         (
             "Liabilities (Owed)",
-            app.format_amount(r.liabilities_cents),
+            app.format_amount_aligned(r.liabilities_cents, fs_nw),
             if r.liabilities_cents > 0 {
                 t.debt_warning
             } else {
@@ -879,25 +922,25 @@ fn draw_financial_summary(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
         ),
         (
             "Net Position",
-            app.format_amount(net_worth_cash_plus_rec_minus_liab),
+            app.format_amount_aligned(net_worth_cash_plus_rec_minus_liab, fs_nw),
             t.accent_primary,
             true,
         ),
         (
             "Period Income",
-            app.format_amount(r.cash_received_cents),
+            app.format_amount_aligned(r.cash_received_cents, fs_nw),
             t.incoming,
             false,
         ),
         (
             "Period Expenses",
-            app.format_amount(r.expenses_cents),
+            app.format_amount_aligned(r.expenses_cents, fs_nw),
             t.outgoing,
             false,
         ),
         (
             "Contributions (Separate)",
-            app.format_amount(r.contributions_cents),
+            app.format_amount_aligned(r.contributions_cents, fs_nw),
             t.accent_secondary,
             false,
         ),

@@ -1,4 +1,4 @@
-Fintrack v0.1.0 — Portable Edition (Windows x64)
+Fintrack v0.2.0 — Portable Edition (Windows x64)
 ================================================
 
 Running Without Installation
@@ -37,5 +37,5 @@ Folder Contents (Ordered: Applications -> PDFs -> .txt)
 
 Verify Integrity
 ----------------
-Compare the SHA-256 hash of the ZIP archive against FinTrack-v0.1.0-SHA256SUMS.txt:
-  Get-FileHash .\FinTrack-v0.1.0-Windows-x64-Portable.zip -Algorithm SHA256
+Compare the SHA-256 hash of the ZIP archive against FinTrack-v0.2.0-SHA256SUMS.txt:
+  Get-FileHash .\FinTrack-v0.2.0-Windows-x64-Portable.zip -Algorithm SHA256

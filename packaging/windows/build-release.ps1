@@ -1,10 +1,10 @@
 ﻿<#
 .SYNOPSIS
-    End-to-end reproducible Windows v0.1.0 release builder for FinTrack-Rustpy.
+    End-to-end reproducible Windows v0.2.0 release builder for FinTrack-Rustpy.
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.1.0",
+    [string]$Version = "0.2.0",
     [string]$IsccPath = "",
     [string]$MakeAppxPath = "",
     [string]$SignToolPath = "",

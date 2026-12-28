@@ -371,7 +371,7 @@ class EditorialDocTemplate(BaseDocTemplate):
         canvas.line(22 * mm, 18 * mm, w - 22 * mm, 18 * mm)
         canvas.setFont("Inter", 7.8)
         canvas.setFillColor(C_MUTED)
-        canvas.drawString(22 * mm, 13 * mm, "FinTrack-Rustpy v0.1.0  |  Official Product Documentation")
+        canvas.drawString(22 * mm, 13 * mm, "FinTrack-Rustpy v0.2.0  |  Official Product Documentation")
         canvas.drawRightString(w - 22 * mm, 13 * mm, "MIT License  |  github.com/Java-Mx/fintrack-rustpy")
         canvas.restoreState()
 
@@ -395,7 +395,7 @@ class EditorialDocTemplate(BaseDocTemplate):
         canvas.line(22 * mm, 16.5 * mm, w - 22 * mm, 16.5 * mm)
         canvas.setFont("Inter", 7.8)
         canvas.setFillColor(C_MUTED)
-        canvas.drawString(22 * mm, 12 * mm, "FinTrack-Rustpy v0.1.0  |  Ashwin Chhawaniya (Java-Mx)")
+        canvas.drawString(22 * mm, 12 * mm, "FinTrack-Rustpy v0.2.0  |  Ashwin Chhawaniya (Java-Mx)")
         canvas.setFont("Inter-Medium", 8.0)
         canvas.setFillColor(C_CHARCOAL)
         canvas.drawRightString(w - 22 * mm, 12 * mm, f"Page {doc.page}")
@@ -606,7 +606,7 @@ def add_cover_page(
         story.append(img)
         story.append(Spacer(1, 10 * mm))
 
-    story.append(Paragraph("OFFICIAL PRODUCT DOCUMENTATION  &middot;  RELEASE v0.1.0", styles["cover_kicker"]))
+    story.append(Paragraph("OFFICIAL PRODUCT DOCUMENTATION  &middot;  RELEASE v0.2.0", styles["cover_kicker"]))
     story.append(Paragraph(doc_title, styles["cover_title"]))
     story.append(Paragraph(doc_subtitle, styles["cover_subtitle"]))
     story.append(HRFlowable(width="100%", thickness=0.9, color=C_CHARCOAL, spaceBefore=2, spaceAfter=12))
@@ -614,7 +614,7 @@ def add_cover_page(
     # Document Control Metadata Table
     meta_rows = [
         ("Product Name", "FinTrack-Rustpy (crate: personal-finance-manager)"),
-        ("Release Version", "v0.1.0 (Initial Public Windows x64 Release)"),
+        ("Release Version", "v0.2.0 (Initial Public Windows x64 Release)"),
         ("Document Identifier", f"{doc_id}  |  Revision 1.0  |  Status: Official Released Manual"),
         ("Publication Date", "2026-12-22"),
         ("Maintainer / Publisher", "Ashwin Chhawaniya (Java-Mx)"),
@@ -630,7 +630,7 @@ def add_cover_page(
 
     story.append(Paragraph("Revision History", styles["h2"]))
     rev_rows = [
-        ("1.0", "2026-12-22", "v0.1.0", "Ashwin Chhawaniya (Java-Mx)", "Initial official documentation release synchronized with verified v0.1.0 source code, SQLite schema v2, and Windows x64 distribution packages."),
+        ("1.0", "2026-12-22", "v0.2.0", "Ashwin Chhawaniya (Java-Mx)", "Initial official documentation release synchronized with verified v0.2.0 source code, SQLite schema v2, and Windows x64 distribution packages."),
     ]
     add_table(story, ["Rev.", "Date", "Release", "Author", "Summary of Changes"], rev_rows, [14, 24, 18, 38, 72], styles)
 

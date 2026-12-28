@@ -1,4 +1,4 @@
-"""Parts I, II, and III of the FinTrack-Rustpy v0.1.0 Official Product Documentation."""
+"""Parts I, II, and III of the FinTrack-Rustpy v0.2.0 Official Product Documentation."""
 
 from pdf_engine import (
     add_bullets,
@@ -41,7 +41,7 @@ def append_part_1(story: list, styles: dict, first_part: bool = False) -> None:
     )
     add_table(
         story,
-        ["Dimension", "Verified Implementation in v0.1.0"],
+        ["Dimension", "Verified Implementation in v0.2.0"],
         [
             ("Target Audience", "Individual users, students, freelancers, and technically proficient operators tracking personal cash flow, shared expenses, and informal personal loans."),
             ("Core Use Cases", "Monthly income/expense ledger, debtor and liability tracking with due-date reminders, group contribution settlement, month-end closing balance carry-forward, and CSV export."),
@@ -67,7 +67,7 @@ def append_part_1(story: list, styles: dict, first_part: bool = False) -> None:
         ["Component", "Requirement & Verified Technical Notes"],
         [
             ("Operating System", "Windows 10 version 2004 (Build 19041) or later, or Windows 11, 64-bit."),
-            ("CPU Architecture", "64-bit x86_64 (AMD64). 32-bit x86 and ARM64 binaries are not shipped in v0.1.0."),
+            ("CPU Architecture", "64-bit x86_64 (AMD64). 32-bit x86 and ARM64 binaries are not shipped in v0.2.0."),
             ("Storage Space", "Approximately 15 MB for installed binaries, assets, and documentation, plus local disk space for the SQLite database and timestamped backups."),
             ("Runtime Dependencies", "None. PE import inspection confirms FinTrack.exe links exclusively against built-in Windows OS DLLs (KERNEL32, USER32, ntdll, shell32, combase, bcryptprimitives, msvcrt, api-ms-win-core-synch-l1-2-0). SQLite 3 is compiled statically into the binary."),
             ("Terminal Host", "Windows Terminal (recommended for full UTF-8 box-drawing, 24-bit TrueColor, and mouse tracking) or Windows Console Host (conhost.exe). Minimum viewport: 80 x 24; recommended: 120 x 40."),
@@ -83,16 +83,16 @@ def append_part_1(story: list, styles: dict, first_part: bool = False) -> None:
     add_h1(story, "1.3 Installation Methods", "sec-1-3", styles)
     add_p(
         story,
-        "FinTrack-Rustpy v0.1.0 provides three directly built Windows distribution formats—the Per-User EXE Installer, "
+        "FinTrack-Rustpy v0.2.0 provides three directly built Windows distribution formats—the Per-User EXE Installer, "
         "the Portable ZIP archive, and the MSIX package—along with documented WinGet manifest readiness. Before "
         "running any downloaded artifact, verify its SHA-256 digest against the official "
-        "<font name='Consolas' size='9'>FinTrack-v0.1.0-SHA256SUMS.txt</font> manifest published on GitHub Releases.",
+        "<font name='Consolas' size='9'>FinTrack-v0.2.0-SHA256SUMS.txt</font> manifest published on GitHub Releases.",
         styles,
     )
     add_code_block(
         story,
-        "Get-FileHash .\\FinTrack-v0.1.0-Windows-x64-Setup.exe -Algorithm SHA256\n"
-        "Get-Content  .\\FinTrack-v0.1.0-SHA256SUMS.txt",
+        "Get-FileHash .\\FinTrack-v0.2.0-Windows-x64-Setup.exe -Algorithm SHA256\n"
+        "Get-Content  .\\FinTrack-v0.2.0-SHA256SUMS.txt",
         styles,
         caption="Listing 1.1: Verifying SHA-256 integrity on Windows PowerShell prior to installation.",
     )
@@ -108,14 +108,14 @@ def append_part_1(story: list, styles: dict, first_part: bool = False) -> None:
     add_bullets(
         story,
         [
-            "<b>Where to obtain:</b> Download <font name='Consolas' size='9'>FinTrack-v0.1.0-Windows-x64-Setup.exe</font> and <font name='Consolas' size='9'>FinTrack-v0.1.0-SHA256SUMS.txt</font> from <link href='https://github.com/Java-Mx/fintrack-rustpy/releases' color='#1D4ED8'>GitHub Releases</link>.",
-            "<b>Integrity verification:</b> Compare <font name='Consolas' size='9'>Get-FileHash</font> output against <font name='Consolas' size='9'>FinTrack-v0.1.0-SHA256SUMS.txt</font>. If a signed release is published, confirm <font name='Consolas' size='9'>Get-AuthenticodeSignature</font> reports <font name='Consolas' size='9'>Valid</font>.",
+            "<b>Where to obtain:</b> Download <font name='Consolas' size='9'>FinTrack-v0.2.0-Windows-x64-Setup.exe</font> and <font name='Consolas' size='9'>FinTrack-v0.2.0-SHA256SUMS.txt</font> from <link href='https://github.com/Java-Mx/fintrack-rustpy/releases' color='#1D4ED8'>GitHub Releases</link>.",
+            "<b>Integrity verification:</b> Compare <font name='Consolas' size='9'>Get-FileHash</font> output against <font name='Consolas' size='9'>FinTrack-v0.2.0-SHA256SUMS.txt</font>. If a signed release is published, confirm <font name='Consolas' size='9'>Get-AuthenticodeSignature</font> reports <font name='Consolas' size='9'>Valid</font>.",
             "<b>Installation procedure:</b> Double-click the setup executable, review the MIT License, accept or customize the installation directory, optionally enable the desktop shortcut, and click <b>Install</b>. Silent installation is supported via <font name='Consolas' size='9'>/VERYSILENT /SUPPRESSMSGBOXES /NORESTART</font>.",
             "<b>What happens during installation:</b> Extracts <font name='Consolas' size='9'>Fintrack.exe</font>, Midnight and Monochrome icons, licenses, and documentation; creates the Start Menu folder <b>Fintrack</b> (ordered cleanly: Applications &rarr; PDFs &rarr; .txt files, including monochrome <b>Fintrack Uninstaller</b>); and writes a single per-user uninstall record under <font name='Consolas' size='9'>HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall</font>. No administrator elevation, services, drivers, or auto-start entries are added.",
             "<b>Installation directory:</b> <font name='Consolas' size='9'>%LOCALAPPDATA%\\Programs\\Fintrack\\</font>.",
             "<b>User data storage:</b> Kept strictly separate from program files at <font name='Consolas' size='9'>%APPDATA%\\PersonalFinanceManager\\PersonalFinanceManager\\data\\finance.sqlite3</font>.",
             "<b>Launching:</b> Open <b>Start Menu &rarr; Fintrack &rarr; Fintrack</b>, use the optional desktop shortcut, or run <font name='Consolas' size='9'>%LOCALAPPDATA%\\Programs\\Fintrack\\Fintrack.exe</font> in Windows Terminal.",
-            "<b>Common problems:</b> If Windows SmartScreen warns about an unrecognized publisher on an unsigned v0.1.0 build, verify the SHA-256 hash first before selecting <i>More info &rarr; Run anyway</i>. See <link href='#sec-4-1' color='#1D4ED8'>Section 4.1</link> for full diagnostics.",
+            "<b>Common problems:</b> If Windows SmartScreen warns about an unrecognized publisher on an unsigned v0.2.0 build, verify the SHA-256 hash first before selecting <i>More info &rarr; Run anyway</i>. See <link href='#sec-4-1' color='#1D4ED8'>Section 4.1</link> for full diagnostics.",
         ],
         styles,
     )
@@ -125,9 +125,9 @@ def append_part_1(story: list, styles: dict, first_part: bool = False) -> None:
     add_bullets(
         story,
         [
-            "<b>Where to obtain:</b> Download <font name='Consolas' size='9'>FinTrack-v0.1.0-Windows-x64.msix</font> from GitHub Releases.",
-            "<b>Integrity &amp; trust requirement:</b> Verify SHA-256 first. Windows enforces strict Authenticode trust on every MSIX package: the signing certificate must chain to a Windows-trusted root and match manifest Publisher <font name='Consolas' size='9'>CN=Ashwin Chhawaniya (Java-Mx)</font>. Unsigned v0.1.0 MSIX builds cannot be installed by Windows until signed with a trusted certificate (see <link href='#sec-7-4' color='#1D4ED8'>Section 7.4</link>).",
-            "<b>Installation procedure (signed builds):</b> Double-click the <font name='Consolas' size='9'>.msix</font> file in App Installer, or run <font name='Consolas' size='9'>Add-AppxPackage .\\FinTrack-v0.1.0-Windows-x64.msix</font> in PowerShell.",
+            "<b>Where to obtain:</b> Download <font name='Consolas' size='9'>FinTrack-v0.2.0-Windows-x64.msix</font> from GitHub Releases.",
+            "<b>Integrity &amp; trust requirement:</b> Verify SHA-256 first. Windows enforces strict Authenticode trust on every MSIX package: the signing certificate must chain to a Windows-trusted root and match manifest Publisher <font name='Consolas' size='9'>CN=Ashwin Chhawaniya (Java-Mx)</font>. Unsigned v0.2.0 MSIX builds cannot be installed by Windows until signed with a trusted certificate (see <link href='#sec-7-4' color='#1D4ED8'>Section 7.4</link>).",
+            "<b>Installation procedure (signed builds):</b> Double-click the <font name='Consolas' size='9'>.msix</font> file in App Installer, or run <font name='Consolas' size='9'>Add-AppxPackage .\\FinTrack-v0.2.0-Windows-x64.msix</font> in PowerShell.",
             "<b>What happens during installation:</b> Windows registers package identity <font name='Consolas' size='9'>JavaMx.FinTrackRustpy</font>, installs the read-only payload under <font name='Consolas' size='9'>%ProgramFiles%\\WindowsApps</font>, creates Start Menu tiles, and registers the <font name='Consolas' size='9'>fintrack.exe</font> App Execution Alias. Only <font name='Consolas' size='9'>runFullTrust</font> capability is requested; no network, camera, location, or broad filesystem capabilities are declared.",
             "<b>User data storage:</b> Standard per-user data directory under <font name='Consolas' size='9'>%APPDATA%\\PersonalFinanceManager\\PersonalFinanceManager\\data\\</font> (or package-virtualized AppData per Windows MSIX policy).",
             "<b>Launching:</b> Run <font name='Consolas' size='9'>fintrack</font> from Windows Terminal or click <b>FinTrack-Rustpy</b> in the Start Menu.",
@@ -140,8 +140,8 @@ def append_part_1(story: list, styles: dict, first_part: bool = False) -> None:
     add_h2(story, "1.3.3 Windows Package Manager (WinGet)", "sec-1-3-3", styles)
     add_callout(
         story,
-        "WinGet Publication Status for v0.1.0",
-        "FinTrack-Rustpy v0.1.0 is the initial public release; submission to the community microsoft/winget-pkgs "
+        "WinGet Publication Status for v0.2.0",
+        "FinTrack-Rustpy v0.2.0 is the initial public release; submission to the community microsoft/winget-pkgs "
         "repository requires the published GitHub Release URL and final SHA-256 hash first. Until the manifest PR "
         "is merged upstream, WinGet searches will not yet resolve the package and users should install via the "
         "Per-User EXE Installer or Portable ZIP.",
@@ -165,8 +165,8 @@ def append_part_1(story: list, styles: dict, first_part: bool = False) -> None:
     add_bullets(
         story,
         [
-            "<b>Where to obtain:</b> Download <font name='Consolas' size='9'>FinTrack-v0.1.0-Windows-x64-Portable.zip</font> from GitHub Releases.",
-            "<b>Integrity verification:</b> Verify with <font name='Consolas' size='9'>Get-FileHash .\\FinTrack-v0.1.0-Windows-x64-Portable.zip -Algorithm SHA256</font>.",
+            "<b>Where to obtain:</b> Download <font name='Consolas' size='9'>FinTrack-v0.2.0-Windows-x64-Portable.zip</font> from GitHub Releases.",
+            "<b>Integrity verification:</b> Verify with <font name='Consolas' size='9'>Get-FileHash .\\FinTrack-v0.2.0-Windows-x64-Portable.zip -Algorithm SHA256</font>.",
             "<b>Installation procedure:</b> Extract to any writable folder (for example, <font name='Consolas' size='9'>C:\\Tools\\FinTrack\\</font> or removable media). No installer executes and zero registry entries or shortcuts are written.",
             "<b>User data storage:</b> Running <font name='Consolas' size='9'>FinTrack.exe</font> directly uses the standard Windows user data folder (<font name='Consolas' size='9'>%APPDATA%\\PersonalFinanceManager\\PersonalFinanceManager\\data\\finance.sqlite3</font>). Running <font name='Consolas' size='9'>Launch-Portable-LocalData.bat</font> sets <font name='Consolas' size='9'>FINTRACK_DATA_DIR=.\\data</font> so the database, backups, and CSV exports stay self-contained inside the extracted folder.",
             "<b>Launching &amp; verification:</b> Run <font name='Consolas' size='9'>.\\FinTrack.exe --print-data-dir</font> to confirm the exact database directory before entering records.",
@@ -206,7 +206,7 @@ def append_part_2(story: list, styles: dict) -> None:
         "FinTrack-Rustpy launches into a minimalist, borderless Homepage designed to separate application entry "
         "from active financial data. The centered header renders the pixel-art <b>FINTRACK</b> wordmark with a "
         "blue-to-purple gradient (adapting gracefully to terminal color capabilities), followed by the product "
-        "subtitle and version (<font name='Consolas' size='9'>v0.1.0</font>).",
+        "subtitle and version (<font name='Consolas' size='9'>v0.2.0</font>).",
         styles,
     )
     add_p(
@@ -376,7 +376,7 @@ def append_part_2(story: list, styles: dict) -> None:
         story,
         "<b>Exporting &amp; limitations:</b> Transaction data can be exported to CSV via <b>Settings &rarr; Export</b> "
         "(see <link href='#sec-3-9' color='#1D4ED8'>Section 3.9</link>). Direct PDF/Excel report export and custom "
-        "arbitrary multi-date range reports are not implemented in v0.1.0.",
+        "arbitrary multi-date range reports are not implemented in v0.2.0.",
         styles,
     )
     add_screenshot(story, "07-reports.png", "Figure 2.7: Reports workspace showing Monthly, Annual, Cash Flow, Contributions, Debt, and Statistics views.", styles)
@@ -469,7 +469,7 @@ def append_part_3(story: list, styles: dict) -> None:
         "Custom colour slots exposed in the UI are: <i>Background</i>, <i>Primary Accent</i>, <i>Secondary Accent</i>, "
         "<i>Incoming Colour</i>, <i>Outgoing Colour</i>, <i>Debt / Warning</i>, <i>Normal Text</i>, <i>Muted Text</i>, "
         "<i>Border Colour</i>, and <i>Selected Bg</i>. Note: compact/comfortable interface density toggle is not "
-        "currently exposed as a separate setting in v0.1.0; layout spacing adapts automatically to terminal dimensions.",
+        "currently exposed as a separate setting in v0.2.0; layout spacing adapts automatically to terminal dimensions.",
         styles,
     )
     add_screenshot(story, "10-settings-appearance.png", "Figure 3.2: Appearance settings with five presets, custom colour slots, and Live Theme Preview.", styles)
@@ -532,7 +532,7 @@ def append_part_3(story: list, styles: dict) -> None:
             "<b>Backup:</b> Displays the latest detected backup path and creates a new atomic snapshot (<font name='Consolas' size='9'>finance-backup-YYYYMMDD-HHMMSS.sqlite3</font>) using SQLite's Online Backup API.",
             "<b>Restore:</b> Validates the latest timestamped backup (regular file, integrity check, foreign-key check, schema version &le; 2, required tables), writes an automatic recovery snapshot (<font name='Consolas' size='9'>finance.before-restore.sqlite3</font>), and restores atomically.",
             "<b>Export:</b> Exports transactions to <font name='Consolas' size='9'>fintrack-export-YYYYMMDD-HHMMSS.csv</font> with spreadsheet formula-injection neutralization and no-overwrite protection.",
-            "<b>About &amp; Version:</b> Displays product version (<font name='Consolas' size='9'>v0.1.0</font>), offline-first Rust/Ratatui/SQLite stack summary, and MIT License attribution.",
+            "<b>About &amp; Version:</b> Displays product version (<font name='Consolas' size='9'>v0.2.0</font>), offline-first Rust/Ratatui/SQLite stack summary, and MIT License attribution.",
         ],
         styles,
     )

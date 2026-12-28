@@ -24,6 +24,7 @@ use crate::{
             ThemePreset, color_to_hex,
         },
     },
+    updater::{CURRENT_VERSION, UpdatePhase, format_bytes},
 };
 
 #[derive(Clone, Copy)]
@@ -186,10 +187,16 @@ fn draw_left_nav(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                 } else {
                     t.text_secondary
                 };
-                let line = Line::from(vec![
+                let show_dot = section == SettingsSection::Updates && app.updater.indicator_unread;
+                let max_lbl = if show_dot {
+                    inner.width.saturating_sub(5) as usize
+                } else {
+                    inner.width.saturating_sub(3) as usize
+                };
+                let mut spans = vec![
                     Span::styled("  ", Style::default().bg(bg)),
                     Span::styled(
-                        truncate(section.label(), inner.width.saturating_sub(3) as usize),
+                        truncate(section.label(), max_lbl),
                         Style::default()
                             .fg(fg)
                             .bg(bg)
@@ -199,7 +206,17 @@ fn draw_left_nav(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                                 Modifier::empty()
                             }),
                     ),
-                ]);
+                ];
+                if show_dot {
+                    spans.push(Span::styled(
+                        " •",
+                        Style::default()
+                            .fg(t.accent_primary)
+                            .bg(bg)
+                            .add_modifier(Modifier::BOLD),
+                    ));
+                }
+                let line = Line::from(spans);
                 frame.render_widget(
                     Paragraph::new(line).style(Style::default().bg(bg)),
                     row_rect,
@@ -264,6 +281,7 @@ fn draw_right_content(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
         SettingsSection::Backup => draw_backup(frame, app, body),
         SettingsSection::Restore => draw_restore(frame, app, body),
         SettingsSection::Export => draw_export(frame, app, body),
+        SettingsSection::Updates => draw_updates(frame, app, body),
         SettingsSection::About => draw_about(frame, &app.theme, body),
     }
 
@@ -834,9 +852,20 @@ fn draw_appearance(frame: &mut Frame<'_>, app: &mut App, inner: Rect) {
         if py + 1 < p_in.y + p_in.height {
             py += 1;
         }
+        let prev_nw = app.amount_spec(&[125_000, 42_000], 4).number_width;
         let kv_items = [
-            ("Incoming", app.format_amount(125_000), t.incoming, true),
-            ("Outgoing", app.format_amount(42_000), t.outgoing, true),
+            (
+                "Incoming",
+                app.format_amount_aligned(125_000, prev_nw),
+                t.incoming,
+                true,
+            ),
+            (
+                "Outgoing",
+                app.format_amount_aligned(42_000, prev_nw),
+                t.outgoing,
+                true,
+            ),
             (
                 "Warning",
                 "Example warning message".to_string(),
@@ -1512,6 +1541,297 @@ fn draw_export(frame: &mut Frame<'_>, app: &mut App, inner: Rect) {
             false,
             false,
         );
+    }
+}
+
+fn draw_updates(frame: &mut Frame<'_>, app: &mut App, inner: Rect) {
+    let t = app.theme.clone();
+    draw_section_heading(
+        frame,
+        &t,
+        inner,
+        "Application Updates",
+        "Check GitHub Releases and verify packages via SHA-256",
+    );
+
+    let max_y = inner.y + inner.height;
+    let mut y = inner.y + 4;
+    if y >= max_y {
+        return;
+    }
+
+    let (latest_text, latest_color) = match &app.updater.latest_release {
+        Some(rel) => (format!("v{}", rel.version), t.accent_primary),
+        None => match &app.updater.phase {
+            UpdatePhase::Checking => ("Checking...".to_string(), t.text_secondary),
+            UpdatePhase::Error(_) => ("Unavailable (offline)".to_string(), t.debt_warning),
+            _ => ("Not checked yet".to_string(), t.text_muted),
+        },
+    };
+
+    let (status_text, status_color) = match &app.updater.phase {
+        UpdatePhase::Idle => ("Ready to check".to_string(), t.text_secondary),
+        UpdatePhase::Checking => ("Checking GitHub Releases...".to_string(), t.accent_primary),
+        UpdatePhase::UpToDate => (
+            "You are running the latest stable version".to_string(),
+            t.incoming,
+        ),
+        UpdatePhase::Available => {
+            if app
+                .updater
+                .latest_release
+                .as_ref()
+                .is_some_and(|r| r.asset.is_some())
+            {
+                ("Update available".to_string(), t.accent_primary)
+            } else {
+                (
+                    format!(
+                        "Update available (manual install for {}/{})",
+                        std::env::consts::OS,
+                        std::env::consts::ARCH
+                    ),
+                    t.debt_warning,
+                )
+            }
+        }
+        UpdatePhase::ConfirmingInstall => (
+            "Confirm update installation below".to_string(),
+            t.debt_warning,
+        ),
+        UpdatePhase::Downloading { phase, .. } => (phase.clone(), t.accent_primary),
+        UpdatePhase::Installed { message } => (message.clone(), t.incoming),
+        UpdatePhase::Error(err) => (err.clone(), t.debt_warning),
+    };
+
+    let mut items = vec![
+        (
+            "Current Version",
+            format!("v{CURRENT_VERSION}"),
+            t.text_primary,
+            true,
+        ),
+        ("Latest Stable", latest_text, latest_color, true),
+        ("Update Status", status_text, status_color, true),
+    ];
+
+    if let Some(rel) = &app.updater.latest_release {
+        if let Some(date) = &rel.published_date {
+            items.push((
+                "Release",
+                format!("{} ({date})", rel.title),
+                t.text_secondary,
+                false,
+            ));
+        }
+        if let Some(asset) = &rel.asset {
+            let verify_label = if rel.has_signature_asset {
+                "SHA-256 + .sig"
+            } else {
+                "SHA-256"
+            };
+            let size_label = if asset.size > 0 {
+                format!(
+                    "{} ({}, {verify_label})",
+                    asset.name,
+                    format_bytes(asset.size)
+                )
+            } else {
+                format!("{} ({verify_label})", asset.name)
+            };
+            items.push(("Package", size_label, t.text_secondary, false));
+        }
+    }
+
+    let kv_budget = max_y.saturating_sub(y).saturating_sub(4).max(3);
+    let used = draw_key_value_lines(
+        frame,
+        &t,
+        Rect::new(inner.x, y, inner.width, kv_budget),
+        t.surface_primary,
+        &items,
+    );
+    y = y.saturating_add(used + 1);
+
+    // Progress bar during active download/verification
+    if let UpdatePhase::Downloading {
+        downloaded, total, ..
+    } = &app.updater.phase
+        && y < max_y.saturating_sub(2)
+    {
+        let bar_w = inner.width.saturating_sub(28).clamp(8, 28) as usize;
+        let progress_line = if let Some(tot) = total.filter(|&v| v > 0) {
+            let pct = ((*downloaded as f64 / tot as f64) * 100.0).clamp(0.0, 100.0);
+            let filled = ((pct / 100.0) * bar_w as f64).round() as usize;
+            let bar = format!(
+                "[{}{}] {:>3.0}% · {} / {}",
+                "█".repeat(filled.min(bar_w)),
+                "░".repeat(bar_w.saturating_sub(filled.min(bar_w))),
+                pct,
+                format_bytes(*downloaded),
+                format_bytes(tot)
+            );
+            bar
+        } else {
+            format!("Downloaded {} ...", format_bytes(*downloaded))
+        };
+        frame.render_widget(
+            Paragraph::new(truncate(&progress_line, inner.width as usize))
+                .style(Style::default().fg(t.accent_primary).bg(t.surface_primary)),
+            Rect::new(inner.x, y, inner.width, 1),
+        );
+        y = y.saturating_add(2);
+    }
+
+    // Short release notes summary (when available and room permits)
+    let button_zone_h = if matches!(app.updater.phase, UpdatePhase::ConfirmingInstall) {
+        3
+    } else {
+        2
+    };
+    if let Some(rel) = &app.updater.latest_release
+        && y + button_zone_h + 1 < max_y
+    {
+        frame.render_widget(
+            Paragraph::new("RELEASE NOTES").style(
+                Style::default()
+                    .fg(t.text_muted)
+                    .bg(t.surface_primary)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Rect::new(inner.x, y, inner.width, 1),
+        );
+        y = y.saturating_add(1);
+        let notes_h = max_y.saturating_sub(y + button_zone_h + 1).clamp(1, 3);
+        frame.render_widget(
+            Paragraph::new(rel.notes_summary.as_str())
+                .style(Style::default().fg(t.text_secondary).bg(t.surface_primary))
+                .wrap(Wrap { trim: true }),
+            Rect::new(inner.x, y, inner.width, notes_h),
+        );
+        y = y.saturating_add(notes_h + 1);
+    }
+
+    // Inline confirmation or standard Check / Download & Install actions (centered)
+    let btn_y = y.min(max_y.saturating_sub(1));
+    if matches!(app.updater.phase, UpdatePhase::ConfirmingInstall) {
+        let ver_tag = app
+            .updater
+            .latest_release
+            .as_ref()
+            .map(|r| r.tag_name.as_str())
+            .unwrap_or("update");
+        if btn_y + 1 < max_y {
+            frame.render_widget(
+                Paragraph::new(
+                    "FinTrack will back up your database, verify SHA-256, and never touch financial data.",
+                )
+                .style(Style::default().fg(t.text_muted).bg(t.surface_primary)),
+                Rect::new(inner.x, btn_y, inner.width, 1),
+            );
+        }
+        let action_y = (btn_y + 1).min(max_y.saturating_sub(1));
+        let confirm_lbl = format!("Confirm Install {ver_tag}");
+        let w1 = (confirm_lbl.chars().count() as u16 + 4).min(inner.width.saturating_sub(14));
+        let w2 = 10_u16;
+        let gap = SPACE_BUTTON_GAP;
+        let total = w1 + gap + w2;
+        let sx = inner.x + inner.width.saturating_sub(total) / 2;
+        draw_button(
+            frame,
+            app,
+            Rect::new(sx, action_y, w1, 1),
+            &confirm_lbl,
+            UiAction::ConfirmInstallUpdate,
+            ButtonVariant::Primary,
+            false,
+            false,
+        );
+        draw_button(
+            frame,
+            app,
+            Rect::new(sx + w1 + gap, action_y, w2, 1),
+            "Cancel",
+            UiAction::CancelInstallUpdate,
+            ButtonVariant::Secondary,
+            false,
+            false,
+        );
+    } else {
+        let busy = app.updater.is_busy();
+        let can_install = !busy
+            && app.updater.has_available_update()
+            && app
+                .updater
+                .latest_release
+                .as_ref()
+                .is_some_and(|r| r.asset.is_some());
+        let check_w = 21_u16.min(inner.width);
+        if can_install {
+            let install_w = 29_u16.min(inner.width);
+            let gap = SPACE_BUTTON_GAP;
+            if check_w + gap + install_w <= inner.width {
+                let total = check_w + gap + install_w;
+                let sx = inner.x + inner.width.saturating_sub(total) / 2;
+                draw_button(
+                    frame,
+                    app,
+                    Rect::new(sx, btn_y, check_w, 1),
+                    "Check for Updates",
+                    UiAction::CheckForUpdates,
+                    ButtonVariant::Secondary,
+                    false,
+                    busy,
+                );
+                draw_button(
+                    frame,
+                    app,
+                    Rect::new(sx + check_w + gap, btn_y, install_w, 1),
+                    "Download and Install Update",
+                    UiAction::RequestInstallUpdate,
+                    ButtonVariant::Primary,
+                    false,
+                    false,
+                );
+            } else {
+                let sx1 = inner.x + inner.width.saturating_sub(check_w) / 2;
+                draw_button(
+                    frame,
+                    app,
+                    Rect::new(sx1, btn_y, check_w, 1),
+                    "Check for Updates",
+                    UiAction::CheckForUpdates,
+                    ButtonVariant::Secondary,
+                    false,
+                    busy,
+                );
+                if btn_y + 1 < max_y {
+                    let sx2 = inner.x + inner.width.saturating_sub(install_w) / 2;
+                    draw_button(
+                        frame,
+                        app,
+                        Rect::new(sx2, btn_y + 1, install_w, 1),
+                        "Download and Install Update",
+                        UiAction::RequestInstallUpdate,
+                        ButtonVariant::Primary,
+                        false,
+                        false,
+                    );
+                }
+            }
+        } else {
+            let sx = inner.x + inner.width.saturating_sub(check_w) / 2;
+            draw_button(
+                frame,
+                app,
+                Rect::new(sx, btn_y, check_w, 1),
+                "Check for Updates",
+                UiAction::CheckForUpdates,
+                ButtonVariant::Primary,
+                false,
+                busy,
+            );
+        }
     }
 }
 

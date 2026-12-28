@@ -4,6 +4,7 @@ mod finance;
 mod keybindings;
 mod models;
 mod ui;
+mod updater;
 
 use std::{io, panic};
 
@@ -43,6 +44,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut database = Database::open_default()?;
     let mut app = App::new(&database)?;
+    app.start_background_update_check();
 
     enable_raw_mode()?;
     let mut stdout = io::stdout();
@@ -90,13 +92,23 @@ fn run(
     let mut redraw = true;
     let mut next_clock_tick = std::time::Instant::now() + std::time::Duration::from_secs(1);
     loop {
+        if app.poll_updater() {
+            redraw = true;
+        }
+        if app.should_quit_for_update {
+            break;
+        }
         if redraw {
             app.refresh_clock();
             terminal.draw(|frame| draw(frame, app))?;
             redraw = false;
         }
-        let timeout = next_clock_tick.saturating_duration_since(std::time::Instant::now());
-        if event::poll(timeout)? {
+        let max_poll = if app.updater.is_busy() {
+            std::time::Duration::from_millis(120)
+        } else {
+            next_clock_tick.saturating_duration_since(std::time::Instant::now())
+        };
+        if event::poll(max_poll)? {
             match event::read()? {
                 Event::Key(key) => {
                     if matches!(

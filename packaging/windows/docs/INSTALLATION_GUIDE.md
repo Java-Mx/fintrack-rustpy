@@ -1,4 +1,4 @@
-# FinTrack-Rustpy v0.1.0 — Windows Installation Guide
+# FinTrack-Rustpy v0.2.0 — Windows Installation Guide
 
 ## System Requirements
 
@@ -8,13 +8,13 @@
 - **Disk Space:** ~15 MB for application binaries and documentation, plus space for your SQLite financial ledger
 - **Privileges:** Standard user account — **no administrator elevation required** for per-user installation or Portable mode
 
-## Option 1: Per-User Windows Installer (`FinTrack-v0.1.0-Windows-x64-Setup.exe`)
+## Option 1: Per-User Windows Installer (`FinTrack-v0.2.0-Windows-x64-Setup.exe`)
 
-1. Verify the SHA-256 checksum against `FinTrack-v0.1.0-SHA256SUMS.txt`:
+1. Verify the SHA-256 checksum against `FinTrack-v0.2.0-SHA256SUMS.txt`:
    ```powershell
-   Get-FileHash .\FinTrack-v0.1.0-Windows-x64-Setup.exe -Algorithm SHA256
+   Get-FileHash .\FinTrack-v0.2.0-Windows-x64-Setup.exe -Algorithm SHA256
    ```
-2. Run `FinTrack-v0.1.0-Windows-x64-Setup.exe`.
+2. Run `FinTrack-v0.2.0-Windows-x64-Setup.exe`.
 3. Accept the MIT License and choose your install directory (default: `%LOCALAPPDATA%\Programs\Fintrack`).
 4. Optionally check **Create a desktop shortcut for Fintrack**.
 5. Click **Install**, then optionally check **Launch Fintrack** on completion.
@@ -30,9 +30,9 @@
 - **User financial data (kept separate from program files):**
   `%APPDATA%\PersonalFinanceManager\PersonalFinanceManager\data\finance.sqlite3`
 
-## Option 2: Portable Edition (`FinTrack-v0.1.0-Windows-x64-Portable.zip`)
+## Option 2: Portable Edition (`FinTrack-v0.2.0-Windows-x64-Portable.zip`)
 
-1. Verify the SHA-256 checksum against `FinTrack-v0.1.0-SHA256SUMS.txt`.
+1. Verify the SHA-256 checksum against `FinTrack-v0.2.0-SHA256SUMS.txt`.
 2. Extract the ZIP archive to any writable folder (for example, `C:\Tools\FinTrack` or a USB drive).
 3. Run `FinTrack.exe` directly — no installation or registry changes are made.
 4. By default, Portable mode uses your standard user data directory (`%APPDATA%\PersonalFinanceManager\PersonalFinanceManager\data\finance.sqlite3`). To store data alongside the portable folder instead, launch via `Launch-Portable-LocalData.bat` or set:
@@ -41,10 +41,10 @@
    .\FinTrack.exe
    ```
 
-## Option 3: MSIX Package (`FinTrack-v0.1.0-Windows-x64.msix`)
+## Option 3: MSIX Package (`FinTrack-v0.2.0-Windows-x64.msix`)
 
 MSIX packages require a Windows-trusted code-signing certificate matching the manifest `Publisher` (`CN=Ashwin Chhawaniya (Java-Mx)`):
-- **Production signed release:** Double-click `FinTrack-v0.1.0-Windows-x64.msix` or run `Add-AppxPackage .\FinTrack-v0.1.0-Windows-x64.msix`.
+- **Production signed release:** Double-click `FinTrack-v0.2.0-Windows-x64.msix` or run `Add-AppxPackage .\FinTrack-v0.2.0-Windows-x64.msix`.
 - **Unsigned / test-signed evaluation builds:** Windows intentionally blocks untrusted MSIX packages. See `Metadata\SIGNING_AND_VERIFICATION.md` for signing instructions with your own trusted certificate.
 
 ## Upgrading
@@ -53,6 +53,6 @@ Run the newer `FinTrack-vX.Y.Z-Windows-x64-Setup.exe` over your existing install
 
 ## Safe Uninstallation
 
-Open **Start Menu → Fintrack → Fintrack Uninstaller** or **Windows Settings → Apps → Installed apps → Fintrack v0.1.0 → Uninstall**:
+Open **Start Menu → Fintrack → Fintrack Uninstaller** or **Windows Settings → Apps → Installed apps → Fintrack v0.2.0 → Uninstall**:
 - **Option A (Recommended — Uninstall application only):** Removes binaries, shortcuts, and uninstall registration while keeping your financial database and backups intact.
 - **Option B (Complete removal):** Displays the exact managed data directory and requires double confirmation before permanently deleting your local database and settings. External exports are never touched.

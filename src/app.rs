@@ -1,3 +1,5 @@
+use std::sync::mpsc::Receiver;
+
 use chrono::{Datelike, Local, NaiveDate};
 use crossterm::event::{
     KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
@@ -6,7 +8,10 @@ use ratatui::layout::Rect;
 
 use crate::{
     db::{Database, DbError},
-    finance::{format_money, kind_from_index, month_start, parse_date, parse_signed_cents},
+    finance::{
+        MoneyColumnSpec, format_money, format_money_aligned, kind_from_index, money_column_spec,
+        month_start, parse_date, parse_signed_cents,
+    },
     keybindings::{BindableAction, KeyBinding, KeyBindings},
     models::{
         AuditLogEntry, CarryForwardOutcome, ContributionNature, ContributionRecord,
@@ -15,6 +20,7 @@ use crate::{
         RepaymentRecord, TransactionKind, TransactionRecord,
     },
     ui::theme::{Theme, ThemeColorSlot, ThemePreset},
+    updater::{self, UpdateCheckOutcome, UpdateEvent, UpdatePhase, UpdaterState},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,11 +80,12 @@ pub enum SettingsSection {
     Backup,
     Restore,
     Export,
+    Updates,
     About,
 }
 
 impl SettingsSection {
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::GeneralPreferences,
         Self::Currency,
         Self::DateTime,
@@ -93,6 +100,7 @@ impl SettingsSection {
         Self::Backup,
         Self::Restore,
         Self::Export,
+        Self::Updates,
         Self::About,
     ];
 
@@ -106,7 +114,7 @@ impl SettingsSection {
             }
             Self::Categories | Self::TransactionPreferences | Self::ReminderSettings => "FINANCIAL",
             Self::DatabaseInfo | Self::Backup | Self::Restore | Self::Export => "DATA",
-            Self::About => "APPLICATION",
+            Self::Updates | Self::About => "APPLICATION",
         }
     }
 
@@ -126,6 +134,7 @@ impl SettingsSection {
             Self::Backup => "Backup",
             Self::Restore => "Restore",
             Self::Export => "Export",
+            Self::Updates => "Updates",
             Self::About => "About & Version",
         }
     }
@@ -345,6 +354,10 @@ pub enum UiAction {
     // Settings actions
     OpenSettingsModal,
     SelectSettingsSection(SettingsSection),
+    CheckForUpdates,
+    RequestInstallUpdate,
+    ConfirmInstallUpdate,
+    CancelInstallUpdate,
     SaveSettings,
     SaveAndCloseSettings,
     CancelSettings,
@@ -488,6 +501,9 @@ pub struct App {
     editing_person: Option<String>,
     settlement_id: Option<i64>,
     description_untouched: bool,
+    pub updater: UpdaterState,
+    updater_rx: Option<Receiver<UpdateEvent>>,
+    pub should_quit_for_update: bool,
 }
 
 impl App {
@@ -643,6 +659,9 @@ impl App {
             editing_person: None,
             settlement_id: None,
             description_untouched: false,
+            updater: UpdaterState::default(),
+            updater_rx: None,
+            should_quit_for_update: false,
         };
         app.refresh(database)?;
         Ok(app)
@@ -650,6 +669,112 @@ impl App {
 
     pub fn format_amount(&self, cents: i64) -> String {
         format_money(cents, &self.currency, self.currency_use_symbol)
+    }
+
+    pub fn amount_spec(&self, values: &[i64], min_num_width: usize) -> MoneyColumnSpec {
+        money_column_spec(
+            values,
+            &self.currency,
+            self.currency_use_symbol,
+            min_num_width,
+        )
+    }
+
+    pub fn format_amount_aligned(&self, cents: i64, number_width: usize) -> String {
+        format_money_aligned(
+            cents,
+            &self.currency,
+            self.currency_use_symbol,
+            number_width,
+        )
+    }
+
+    /// Quietly starts a one-shot background check against GitHub Releases.
+    /// Never shows popups or interrupts financial workflows; only lights up the subtle
+    /// indicator next to Settings -> Updates if a newer stable release exists.
+    pub fn start_background_update_check(&mut self) {
+        if self.updater.is_busy() {
+            return;
+        }
+        self.updater.phase = UpdatePhase::Checking;
+        self.updater_rx = Some(updater::spawn_update_check());
+    }
+
+    pub fn poll_updater(&mut self) -> bool {
+        let mut events = Vec::new();
+        let mut disconnected = false;
+        if let Some(rx) = &self.updater_rx {
+            loop {
+                match rx.try_recv() {
+                    Ok(ev) => events.push(ev),
+                    Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        disconnected = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if disconnected {
+            self.updater_rx = None;
+        }
+        let changed = !events.is_empty();
+        for ev in events {
+            self.apply_update_event(ev);
+        }
+        changed
+    }
+
+    pub(crate) fn apply_update_event(&mut self, event: UpdateEvent) {
+        match event {
+            UpdateEvent::CheckCompleted(Ok(UpdateCheckOutcome::UpdateAvailable { release })) => {
+                self.updater.latest_release = Some(*release);
+                self.updater.phase = UpdatePhase::Available;
+                // Subtle indicator only — never show popups, toasts, or forced dialogs.
+                if !(self.is_in_settings() && self.settings_section == SettingsSection::Updates) {
+                    self.updater.indicator_unread = true;
+                }
+            }
+            UpdateEvent::CheckCompleted(Ok(UpdateCheckOutcome::UpToDate { latest })) => {
+                self.updater.latest_release = latest.map(|b| *b);
+                self.updater.phase = UpdatePhase::UpToDate;
+                self.updater.indicator_unread = false;
+            }
+            UpdateEvent::CheckCompleted(Err(err)) => {
+                self.updater.phase = UpdatePhase::Error(err);
+            }
+            UpdateEvent::DownloadProgress {
+                downloaded,
+                total,
+                phase,
+            } => {
+                self.updater.phase = UpdatePhase::Downloading {
+                    downloaded,
+                    total,
+                    phase,
+                };
+            }
+            UpdateEvent::InstallCompleted {
+                message,
+                should_exit,
+            } => {
+                self.updater.indicator_unread = false;
+                self.updater.phase = UpdatePhase::Installed { message };
+                if should_exit {
+                    self.should_quit_for_update = true;
+                }
+            }
+            UpdateEvent::InstallFailed(err) => {
+                self.updater.phase = UpdatePhase::Error(err);
+            }
+        }
+    }
+
+    fn set_settings_section(&mut self, section: SettingsSection) {
+        self.settings_section = section;
+        if section == SettingsSection::Updates {
+            self.updater.indicator_unread = false;
+        }
     }
 
     pub fn format_date(&self, date: NaiveDate) -> String {
@@ -1109,7 +1234,7 @@ impl App {
                 } else {
                     (self.settings_section.index() + 1).min(SettingsSection::ALL.len() - 1)
                 };
-                self.settings_section = SettingsSection::ALL[idx];
+                self.set_settings_section(SettingsSection::ALL[idx]);
             }
         }
         self.clamp_selections();
@@ -1551,7 +1676,7 @@ impl App {
                         self.step_settings_content_vertical(-1, database)?;
                     } else {
                         let idx = self.settings_section.index().saturating_sub(1);
-                        self.settings_section = SettingsSection::ALL[idx];
+                        self.set_settings_section(SettingsSection::ALL[idx]);
                         self.clamp_selections();
                     }
                 }
@@ -1562,7 +1687,7 @@ impl App {
                     } else {
                         let idx =
                             (self.settings_section.index() + 1).min(SettingsSection::ALL.len() - 1);
-                        self.settings_section = SettingsSection::ALL[idx];
+                        self.set_settings_section(SettingsSection::ALL[idx]);
                         self.clamp_selections();
                     }
                 }
@@ -1897,7 +2022,7 @@ impl App {
                 } else if self.is_in_settings() {
                     if rect_contains(self.settings_menu_area, event.column, event.row) {
                         let idx = self.settings_section.index().saturating_sub(1);
-                        self.settings_section = SettingsSection::ALL[idx];
+                        self.set_settings_section(SettingsSection::ALL[idx]);
                     } else if self.settings_section == SettingsSection::KeyboardShortcuts {
                         self.shortcut_selection = self.shortcut_selection.saturating_sub(step);
                     }
@@ -1919,7 +2044,13 @@ impl App {
             MouseEventKind::ScrollDown => {
                 if self.popup.is_some() {
                     let max = match self.popup {
-                        Some(Popup::TransactionType) => 2,
+                        Some(Popup::TransactionType) => {
+                            if self.is_editing_transaction() {
+                                1
+                            } else {
+                                2
+                            }
+                        }
                         Some(Popup::Category) => self.categories.len(),
                         Some(Popup::ContributionNature) => ContributionNature::ALL.len() - 1,
                         Some(Popup::TransactionFilter) => TransactionFilter::ALL.len() - 1,
@@ -1930,7 +2061,7 @@ impl App {
                     if rect_contains(self.settings_menu_area, event.column, event.row) {
                         let idx =
                             (self.settings_section.index() + 1).min(SettingsSection::ALL.len() - 1);
-                        self.settings_section = SettingsSection::ALL[idx];
+                        self.set_settings_section(SettingsSection::ALL[idx]);
                     } else if self.settings_section == SettingsSection::KeyboardShortcuts {
                         self.shortcut_selection = (self.shortcut_selection + step)
                             .min(BindableAction::ALL.len().saturating_sub(1));
@@ -1993,7 +2124,13 @@ impl App {
             | Popup::ContributionNature
             | Popup::TransactionFilter => {
                 let count = match popup {
-                    Popup::TransactionType => 3,
+                    Popup::TransactionType => {
+                        if self.is_editing_transaction() {
+                            2
+                        } else {
+                            3
+                        }
+                    }
                     Popup::Category => self.categories.len() + 1,
                     Popup::ContributionNature => ContributionNature::ALL.len(),
                     Popup::TransactionFilter => TransactionFilter::ALL.len(),
@@ -2227,7 +2364,30 @@ impl App {
             }
             UiAction::SelectTransactionKind(index) => {
                 self.popup = None;
-                if index == TransactionKind::ALL.len() {
+                if let Some(editing_id) = self.editing_transaction_id {
+                    // When editing an existing cash entry, allow switching only Received <-> Paid
+                    // while preserving transaction identity and all entered fields.
+                    let clamped = index.min(1);
+                    let was_untouched = self.description_untouched;
+                    let saved_person = self.editing_person.clone();
+                    let previous = self
+                        .form_field_labels()
+                        .into_iter()
+                        .zip(self.form_fields.iter().cloned())
+                        .collect::<Vec<_>>();
+                    self.open_transaction_form(TransactionKind::ALL[clamped]);
+                    self.editing_transaction_id = Some(editing_id);
+                    self.editing_person = saved_person;
+                    for (field_index, label) in self.form_field_labels().into_iter().enumerate() {
+                        if let Some((_, value)) =
+                            previous.iter().find(|(old_label, _)| *old_label == label)
+                        {
+                            self.form_fields[field_index] = value.clone();
+                        }
+                    }
+                    self.description_untouched = was_untouched;
+                    self.focus_form_label("Category");
+                } else if index == TransactionKind::ALL.len() {
                     self.form_kind = index;
                     self.open_contribution_form();
                 } else {
@@ -2426,8 +2586,71 @@ impl App {
                 self.popup = None;
             }
             UiAction::SelectSettingsSection(section) => {
-                self.settings_section = section;
+                self.set_settings_section(section);
                 self.shortcut_capture = None;
+            }
+            UiAction::CheckForUpdates => {
+                if !self.updater.is_busy() {
+                    self.updater.indicator_unread = false;
+                    self.updater.phase = UpdatePhase::Checking;
+                    self.updater_rx = Some(updater::spawn_update_check());
+                }
+            }
+            UiAction::RequestInstallUpdate => {
+                if self.updater.has_available_update()
+                    && self
+                        .updater
+                        .latest_release
+                        .as_ref()
+                        .is_some_and(|r| r.asset.is_some())
+                {
+                    self.updater.phase = UpdatePhase::ConfirmingInstall;
+                }
+            }
+            UiAction::CancelInstallUpdate => {
+                if matches!(self.updater.phase, UpdatePhase::ConfirmingInstall) {
+                    self.updater.phase = UpdatePhase::Available;
+                }
+            }
+            UiAction::ConfirmInstallUpdate => {
+                if let Some(release) = self.updater.latest_release.clone() {
+                    // Always back up the user's financial database BEFORE starting any update!
+                    let backup_path = database.path().with_file_name(format!(
+                        "finance-backup-pre-update-{}.sqlite3",
+                        self.now.format("%Y%m%d-%H%M%S")
+                    ));
+                    match database.backup_to(&backup_path) {
+                        Ok(()) => {
+                            let backup_name = backup_path
+                                .file_name()
+                                .and_then(|s| s.to_str())
+                                .unwrap_or("backup")
+                                .to_string();
+                            self.latest_backup_path = Some(backup_path.display().to_string());
+                            self.updater.last_backup_path = Some(backup_path.display().to_string());
+                            let data_dir = database
+                                .path()
+                                .parent()
+                                .map(std::path::Path::to_path_buf)
+                                .unwrap_or_else(std::env::temp_dir);
+                            self.updater.phase = UpdatePhase::Downloading {
+                                downloaded: 0,
+                                total: release.asset.as_ref().map(|a| a.size),
+                                phase: "Preparing verified download...".into(),
+                            };
+                            self.updater_rx = Some(updater::spawn_download_and_install(
+                                release,
+                                data_dir,
+                                backup_name,
+                            ));
+                        }
+                        Err(err) => {
+                            self.updater.phase = UpdatePhase::Error(format!(
+                                "Pre-update database backup failed ({err}). Update aborted to protect your records."
+                            ));
+                        }
+                    }
+                }
             }
             UiAction::SaveSettings | UiAction::SaveAndCloseSettings => {
                 let close_after = matches!(action, UiAction::SaveAndCloseSettings);
@@ -2974,8 +3197,11 @@ impl App {
 
     pub fn transaction_type_selectable(&self) -> bool {
         self.form_mode == Some(FormMode::Transaction)
-            && self.form_kind < 3
-            && self.editing_transaction_id.is_none()
+            && if self.is_editing_transaction() {
+                self.form_kind < 2
+            } else {
+                self.form_kind < 3
+            }
     }
 
     pub fn form_save_focus(&self) -> usize {
@@ -3088,8 +3314,9 @@ impl App {
         if key.code == KeyCode::F(2) && selector_focus.is_some() {
             match self.form_mode {
                 Some(FormMode::Transaction) => {
+                    let count = if self.is_editing_transaction() { 2 } else { 3 };
                     self.handle_action(
-                        UiAction::SelectTransactionKind((self.form_kind + 1) % 3),
+                        UiAction::SelectTransactionKind((self.form_kind + 1) % count),
                         database,
                     )?;
                 }
@@ -3513,6 +3740,7 @@ impl App {
             Some(FormMode::Category) => return Ok(()),
             None => return Ok(()),
         };
+        let was_editing = self.editing_transaction_id.is_some();
         match result {
             Ok(id) => {
                 self.form_mode = None;
@@ -3521,7 +3749,11 @@ impl App {
                 self.settlement_id = None;
                 self.popup = None;
                 self.period = month_start(date);
-                self.status = format!("Success: TRANSACTION SAVED (#{id})");
+                self.status = if was_editing {
+                    format!("Success: TRANSACTION UPDATED (#{id})")
+                } else {
+                    format!("Success: TRANSACTION SAVED (#{id})")
+                };
                 self.refresh(database)?;
             }
             Err(error) => self.status = format!("Error: {error}"),
@@ -4974,5 +5206,234 @@ mod tests {
         )
         .unwrap();
         assert_eq!(app.tools_view, Some(ToolView::Menu));
+    }
+
+    #[test]
+    fn history_editing_updates_in_place_recalculates_and_respects_locked_periods() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut database = Database::open(dir.path().join("finance.sqlite3")).unwrap();
+        let dec10 = NaiveDate::from_ymd_opt(2026, 12, 10).unwrap();
+        let dec12 = NaiveDate::from_ymd_opt(2026, 12, 12).unwrap();
+        let jan05 = NaiveDate::from_ymd_opt(2027, 1, 5).unwrap();
+
+        let rec_id = database
+            .add_transaction(&NewTransaction {
+                kind: TransactionKind::CashReceived,
+                amount: Money(100_000),
+                date: dec10,
+                description: "Initial Salary".into(),
+                category: "Salary".into(),
+                person: None,
+                notes: String::new(),
+                loan_id: None,
+                due_date: None,
+            })
+            .unwrap();
+        let paid_id = database
+            .add_transaction(&NewTransaction {
+                kind: TransactionKind::CashGiven,
+                amount: Money(25_000),
+                date: dec12,
+                description: "Groceries".into(),
+                category: "Food".into(),
+                person: None,
+                notes: String::new(),
+                loan_id: None,
+                due_date: None,
+            })
+            .unwrap();
+
+        let mut app = App::new(&database).unwrap();
+        app.period = NaiveDate::from_ymd_opt(2026, 12, 1).unwrap();
+        app.refresh(&database).unwrap();
+        app.handle_action(UiAction::Navigate(Screen::Transactions), &mut database)
+            .unwrap();
+
+        // 1. Edit Received transaction (description & amount) -> updates in place, no duplicate
+        let visible = app.visible_transactions();
+        let rec_row = visible.iter().position(|r| r.id == rec_id).unwrap();
+        app.selection = rec_row;
+        app.handle_action(UiAction::EditSelected, &mut database)
+            .unwrap();
+        assert!(app.is_editing_transaction());
+        assert!(app.transaction_type_selectable());
+        assert_eq!(app.form_value("Amount"), Some("1000.00"));
+        assert_eq!(app.form_value("Description"), Some("Initial Salary"));
+        app.set_form_value("Amount", "1250.50");
+        app.set_form_value("Description", "Updated Salary");
+        app.handle_action(UiAction::SaveForm, &mut database)
+            .unwrap();
+
+        assert!(app.form_mode.is_none());
+        assert_eq!(app.transactions.len(), 2, "must not duplicate transaction");
+        assert_eq!(app.dashboard.incoming_cents, 125_050);
+        assert_eq!(app.dashboard.outgoing_cents, 25_000);
+        assert_eq!(app.dashboard.net_cents, 100_050);
+        assert_eq!(app.report.cash_received, 125_050);
+        let updated_rec = app.transactions.iter().find(|r| r.id == rec_id).unwrap();
+        assert_eq!(updated_rec.description, "Updated Salary");
+        assert_eq!(updated_rec.amount.0, 125_050);
+
+        // 2. Edit Paid transaction (amount + switch Paid -> Received) -> totals recalculate
+        let paid_row = app
+            .visible_transactions()
+            .iter()
+            .position(|r| r.id == paid_id)
+            .unwrap();
+        app.selection = paid_row;
+        app.handle_action(UiAction::EditSelected, &mut database)
+            .unwrap();
+        app.set_form_value("Amount", "300.00");
+        app.handle_action(UiAction::SelectTransactionKind(0), &mut database)
+            .unwrap();
+        assert!(
+            app.is_editing_transaction(),
+            "changing type during edit must preserve editing_transaction_id"
+        );
+        app.handle_action(UiAction::SaveForm, &mut database)
+            .unwrap();
+        assert_eq!(app.transactions.len(), 2);
+        assert_eq!(app.dashboard.incoming_cents, 155_050);
+        assert_eq!(app.dashboard.outgoing_cents, 0);
+
+        // Switch back to Paid and move date to January 2027
+        let paid_row = app
+            .visible_transactions()
+            .iter()
+            .position(|r| r.id == paid_id)
+            .unwrap();
+        app.selection = paid_row;
+        app.handle_action(UiAction::EditSelected, &mut database)
+            .unwrap();
+        app.handle_action(UiAction::SelectTransactionKind(1), &mut database)
+            .unwrap();
+        app.set_form_value("Date", "2027-01-05");
+        app.handle_action(UiAction::SaveForm, &mut database)
+            .unwrap();
+        // Now app moved to Jan 2027 and shows the moved paid entry
+        assert_eq!(app.period, NaiveDate::from_ymd_opt(2027, 1, 1).unwrap());
+        assert_eq!(app.dashboard.outgoing_cents, 30_000);
+        assert_eq!(app.transactions.len(), 1);
+        assert_eq!(app.transactions[0].id, paid_id);
+        assert_eq!(app.transactions[0].date, jan05);
+        // December 2026 now has only the updated Received entry
+        let dec_report = database.monthly_report(2026, 12).unwrap();
+        assert_eq!(dec_report.cash_received, 125_050);
+        assert_eq!(dec_report.expenses, 0);
+
+        // 3. Cancel an edit -> no data changes
+        app.selection = 0;
+        app.handle_action(UiAction::EditSelected, &mut database)
+            .unwrap();
+        app.set_form_value("Amount", "9999.99");
+        app.set_form_value("Description", "Should Discard");
+        app.handle_action(UiAction::CancelForm, &mut database)
+            .unwrap();
+        assert!(app.form_mode.is_none());
+        assert!(!app.is_editing_transaction());
+        assert_eq!(app.dashboard.outgoing_cents, 30_000);
+        assert_eq!(app.transactions[0].description, "Groceries");
+
+        // 4. Failed validation keeps dialog open and preserves DB record
+        app.handle_action(UiAction::EditSelected, &mut database)
+            .unwrap();
+        app.set_form_value("Amount", "-50");
+        app.handle_action(UiAction::SaveForm, &mut database)
+            .unwrap();
+        assert_eq!(app.form_mode, Some(FormMode::Transaction));
+        assert!(app.status.starts_with("Error:"));
+        app.handle_action(UiAction::CancelForm, &mut database)
+            .unwrap();
+        assert_eq!(app.dashboard.outgoing_cents, 30_000);
+
+        // 5. Finalised/locked accounting period rejects edits transactionally and preserves original record
+        database
+            .toggle_period_lock(2027, 1, "Month closed")
+            .unwrap();
+        app.refresh(&database).unwrap();
+        app.handle_action(UiAction::EditSelected, &mut database)
+            .unwrap();
+        app.set_form_value("Amount", "500.00");
+        app.handle_action(UiAction::SaveForm, &mut database)
+            .unwrap();
+        assert_eq!(
+            app.form_mode,
+            Some(FormMode::Transaction),
+            "dialog must stay open on locked period save error"
+        );
+        assert!(app.status.contains("locked"));
+        app.handle_action(UiAction::CancelForm, &mut database)
+            .unwrap();
+        app.refresh(&database).unwrap();
+        assert_eq!(
+            app.dashboard.outgoing_cents, 30_000,
+            "failed save in locked period must retain original record"
+        );
+    }
+
+    #[test]
+    fn quiet_updater_never_pops_up_and_handles_offline_failures_safely() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut database = Database::open(dir.path().join("finance.sqlite3")).unwrap();
+        let mut app = App::new(&database).unwrap();
+
+        let rel = updater::ReleaseInfo {
+            version: "0.3.0".into(),
+            tag_name: "v0.3.0".into(),
+            title: "FinTrack-Rustpy v0.3.0".into(),
+            published_date: Some("2027-01-15".into()),
+            notes_summary: "Performance and accounting enhancements".into(),
+            html_url: "https://github.com/Java-Mx/fintrack-rustpy/releases/tag/v0.3.0".into(),
+            asset: Some(updater::SelectedAsset {
+                name: "FinTrack-v0.3.0-Windows-x64-Setup.exe".into(),
+                download_url: "https://github.com/Java-Mx/fintrack-rustpy/releases/download/v0.3.0/FinTrack-v0.3.0-Windows-x64-Setup.exe".into(),
+                size: 2_500_000,
+                kind: updater::AssetInstallKind::WindowsInstallerExe,
+            }),
+            checksum_asset: None,
+            has_signature_asset: false,
+        };
+
+        // Quiet background discovery must NOT open any modal/popup or interrupt status bar
+        app.apply_update_event(UpdateEvent::CheckCompleted(Ok(
+            UpdateCheckOutcome::UpdateAvailable {
+                release: Box::new(rel),
+            },
+        )));
+        assert!(app.updater.indicator_unread);
+        assert!(app.updater.has_available_update());
+        assert!(!app.settings_modal);
+        assert!(app.popup.is_none());
+        assert!(app.form_mode.is_none());
+        assert!(app.status.is_empty());
+
+        // Viewing Settings -> Updates clears the unread indicator
+        app.handle_action(UiAction::OpenSettingsModal, &mut database)
+            .unwrap();
+        app.handle_action(
+            UiAction::SelectSettingsSection(SettingsSection::Updates),
+            &mut database,
+        )
+        .unwrap();
+        assert!(!app.updater.indicator_unread);
+
+        // Requesting install requires explicit confirmation and can be cancelled
+        app.handle_action(UiAction::RequestInstallUpdate, &mut database)
+            .unwrap();
+        assert!(matches!(app.updater.phase, UpdatePhase::ConfirmingInstall));
+        app.handle_action(UiAction::CancelInstallUpdate, &mut database)
+            .unwrap();
+        assert!(matches!(app.updater.phase, UpdatePhase::Available));
+
+        // Offline / network error must NOT break normal finance operations
+        app.apply_update_event(UpdateEvent::CheckCompleted(Err(
+            "Unable to reach GitHub Releases (offline)".into(),
+        )));
+        assert!(matches!(app.updater.phase, UpdatePhase::Error(_)));
+        app.handle_action(UiAction::CancelSettings, &mut database)
+            .unwrap();
+        app.handle_action(UiAction::Navigate(Screen::Dashboard), &mut database)
+            .unwrap();
+        assert_eq!(app.screen, Screen::Dashboard);
     }
 }

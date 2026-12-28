@@ -8,6 +8,24 @@ once formal tagged releases begin.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
+### Added
+- **Quiet GitHub-Powered In-App Updater (`Settings → Updates`)**:
+  - New **Updates** section under `APPLICATION` inside the existing Settings modal showing current installed version, latest stable release version, status, release date, package info, and short release notes.
+  - Quiet background check against GitHub Releases (`Java-Mx/fintrack-rustpy`) with zero intrusive popups, modals, or toasts — only a subtle unread dot (`Updates •`) in the Settings sidebar until viewed.
+  - Semantic-version comparison (`semver`), draft/prerelease filtering, OS/architecture asset selection, live download progress bar, mandatory SHA-256 verification against the release's `SHA256SUMS.txt` manifest, pre-update SQLite backup, and safe platform-appropriate installer launch/handoff without overwriting a running Windows executable.
+  - Full offline-first resilience: network/API/rate-limit failures never block or interrupt financial workflows.
+- **Full History Transaction Editing (`Edit Entry`)**:
+  - Enhanced **Edit Entry** action in Transaction History reusing the existing transaction dialog with pre-populated fields, `Received ↔ Paid` type switching during edits, in-place transactional updates preserving transaction ID and creation metadata, immediate Dashboard/Reports/History recalculation, and strict locked/finalised period protection.
+- **Global Currency & Amount Alignment**:
+  - Shared Unicode-width-aware currency formatting and fixed-width column alignment (`MoneyColumnSpec`, `format_money_aligned`, `amount_column_constraint`) applied consistently across Dashboard `RECEIVED`/`PAID` ledgers, summary cards, Transaction History, Contributions, Debtors, Repayments, Reports, Month-End Review, Opening Balances, Balance Reconciliation, Financial Summary, and Live Theme Preview.
+  - Consistent currency prefix alignment, right-aligned numeric values, single-space separation, and non-shifting negative sign placement across all supported currencies and symbol lengths.
+
+### Changed
+- Removed macOS CI test/packaging jobs from `.github/workflows/ci.yml`, keeping full Windows and Linux CI, Debian `.deb` packaging, RustSec, `cargo-deny`, and CodeQL security scans active.
+- Updated `deny.toml` to allow `CDLA-Permissive-2.0` for `webpki-root-certs` used by `ureq`.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

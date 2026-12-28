@@ -478,7 +478,7 @@ pub fn draw_discard_settings_confirm(frame: &mut Frame<'_>, app: &mut App, scree
 
 pub fn draw_type_picker(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
     let t = &app.theme;
-    let items = [
+    let mut items = vec![
         (
             "Received  (Incoming cash)".into(),
             t.incoming,
@@ -489,12 +489,14 @@ pub fn draw_type_picker(frame: &mut Frame<'_>, app: &mut App, screen: Rect) {
             t.outgoing,
             UiAction::SelectTransactionKind(1),
         ),
-        (
+    ];
+    if !app.is_editing_transaction() {
+        items.push((
             "Lent      (Receivable)".into(),
             t.debt_warning,
             UiAction::SelectTransactionKind(2),
-        ),
-    ];
+        ));
+    }
     draw_dropdown_popup(frame, app, screen, "Transaction Type", &items);
 }
 

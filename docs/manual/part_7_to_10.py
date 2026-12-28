@@ -1,5 +1,5 @@
 """Parts VII, VIII, IX, and X: Security/Privacy, Technical Architecture,
-Developer & Build Reference, and License/Support for FinTrack-Rustpy v0.1.0."""
+Developer & Build Reference, and License/Support for FinTrack-Rustpy v0.2.0."""
 
 from pdf_engine import (
     add_bullets,
@@ -36,8 +36,8 @@ def append_part_7(story: list, styles: dict, first_part: bool = False) -> None:
     add_h1(story, "7.2 Local Data Protection and Storage Boundaries", "sec-7-2", styles)
     add_callout(
         story,
-        "Honest Encryption & Access-Control Disclosure (v0.1.0)",
-        "FinTrack-Rustpy v0.1.0 does NOT implement SQLCipher database encryption, password login, or application-level "
+        "Honest Encryption & Access-Control Disclosure (v0.2.0)",
+        "FinTrack-Rustpy v0.2.0 does NOT implement SQLCipher database encryption, password login, or application-level "
         "authentication. The SQLite database (finance.sqlite3), timestamped backups, and CSV exports are stored as "
         "plaintext files inside your Windows user profile. Protecting device-level access via Windows login security "
         "and BitLocker / Device Encryption is the user's responsibility.",
@@ -75,10 +75,10 @@ def append_part_7(story: list, styles: dict, first_part: bool = False) -> None:
     add_bullets(
         story,
         [
-            "<b>SHA-256 checksums:</b> Every release ships <font name='Consolas' size='9'>FinTrack-v0.1.0-SHA256SUMS.txt</font> verified independently after packaging.",
-            "<b>Authenticode &amp; MSIX signing:</b> The signing pipeline (<font name='Consolas' size='9'>packaging/windows/sign-release.ps1</font>) supports SHA-256 + RFC 3161 timestamping exclusively via environment variables or Windows Certificate Store—never storing private keys or passwords in Git or release archives. When no production CA certificate is configured (as in the local v0.1.0 build), packages are explicitly marked unsigned.",
+            "<b>SHA-256 checksums:</b> Every release ships <font name='Consolas' size='9'>FinTrack-v0.2.0-SHA256SUMS.txt</font> verified independently after packaging.",
+            "<b>Authenticode &amp; MSIX signing:</b> The signing pipeline (<font name='Consolas' size='9'>packaging/windows/sign-release.ps1</font>) supports SHA-256 + RFC 3161 timestamping exclusively via environment variables or Windows Certificate Store—never storing private keys or passwords in Git or release archives. When no production CA certificate is configured (as in the local v0.2.0 build), packages are explicitly marked unsigned.",
             "<b>Least-privilege packaging:</b> Inno Setup uses <font name='Consolas' size='9'>PrivilegesRequired=lowest</font>; MSIX requests only <font name='Consolas' size='9'>runFullTrust</font> with zero network/device capabilities; GitHub repository enforces branch protection, CodeQL (Rust + Actions), Dependabot, and RustSec dependency audits.",
-            "<b>Known dependency advisory (v0.1.0):</b> RustSec <font name='Consolas' size='9'>RUSTSEC-2026-0459</font> (<font name='Consolas' size='9'>CVE-2026-119375</font>) affects bundled <font name='Consolas' size='9'>libsqlite3-sys 0.30.1</font> (<font name='Consolas' size='9'>rusqlite 0.32</font>) only if opening an untrusted DB paired with a crafted mismatched <font name='Consolas' size='9'>-wal</font> file; tracked for upgrade to <font name='Consolas' size='9'>rusqlite &gt;= 0.41</font>.",
+            "<b>Known dependency advisory (v0.2.0):</b> RustSec <font name='Consolas' size='9'>RUSTSEC-2026-0459</font> (<font name='Consolas' size='9'>CVE-2026-119375</font>) affects bundled <font name='Consolas' size='9'>libsqlite3-sys 0.30.1</font> (<font name='Consolas' size='9'>rusqlite 0.32</font>) only if opening an untrusted DB paired with a crafted mismatched <font name='Consolas' size='9'>-wal</font> file; tracked for upgrade to <font name='Consolas' size='9'>rusqlite &gt;= 0.41</font>.",
             "<b>Safe uninstallation:</b> Normal uninstall (Option A) never deletes financial records; Complete Removal (Option B) displays the exact managed directory and requires two explicit confirmations while never deleting user exports outside the managed folder.",
         ],
         styles,
@@ -248,7 +248,7 @@ def append_part_9(story: list, styles: dict, first_part: bool = False) -> None:
         "# 2. Optimized Windows x64 release build (opt-level=3, thin LTO, stripped symbols)\n"
         "cargo build --release\n\n"
         "# 3. Reproducible Windows packaging (EXE Setup, MSIX, Portable ZIP, PDFs, SHA256SUMS)\n"
-        "powershell -ExecutionPolicy Bypass -File packaging\\windows\\build-release.ps1 -Version 0.1.0\n\n"
+        "powershell -ExecutionPolicy Bypass -File packaging\\windows\\build-release.ps1 -Version 0.2.0\n\n"
         "# 4. Regenerate all four official documentation PDFs\n"
         "python docs\\manual\\build_all_pdfs.py",
         styles,
@@ -267,7 +267,7 @@ def append_part_9(story: list, styles: dict, first_part: bool = False) -> None:
     add_table(story, ["Variable", "Scope", "Purpose"], env_rows, [50, 28, 88], styles, code_cols={0})
     add_p(
         story,
-        "<b>GitHub Actions &amp; Release Tagging:</b> Pushing a semantic version tag (<font name='Consolas' size='9'>git tag -a v0.1.0 -m \"Release v0.1.0\" &amp;&amp; git push origin v0.1.0</font>) "
+        "<b>GitHub Actions &amp; Release Tagging:</b> Pushing a semantic version tag (<font name='Consolas' size='9'>git tag -a v0.2.0 -m \"Release v0.2.0\" &amp;&amp; git push origin v0.2.0</font>) "
         "triggers <font name='Consolas' size='9'>.github/workflows/release-windows.yml</font>, which runs all Rust "
         "quality gates, builds and verifies the per-user EXE installer, MSIX, Portable ZIP, documentation PDFs, and "
         "SHA-256 checksums, tests silent install/uninstall on a clean Windows runner, and publishes the GitHub Release. "
@@ -312,7 +312,7 @@ def append_part_10(story: list, styles: dict, first_part: bool = False) -> None:
     add_bullets(
         story,
         [
-            "<b>v0.1.0 (2026-12-22):</b> Initial public Windows x64 release featuring the offline-first Rust/Ratatui/SQLite personal finance manager, 35 automated tests, per-user Inno Setup installer, MSIX package, Portable ZIP, official documentation suite, and automated GitHub release workflow.",
+            "<b>v0.2.0 (2026-12-22):</b> Initial public Windows x64 release featuring the offline-first Rust/Ratatui/SQLite personal finance manager, 35 automated tests, per-user Inno Setup installer, MSIX package, Portable ZIP, official documentation suite, and automated GitHub release workflow.",
             "<b>Known limitations:</b> Plaintext local SQLite storage at rest; no production EV/OV Authenticode certificate bundled in initial build (unsigned EXE/MSIX disclosure); WinGet community manifest pending post-release submission; single-user local ledger with no multi-currency FX conversion; upstream <font name='Consolas' size='9'>RUSTSEC-2026-0459</font> tracked for <font name='Consolas' size='9'>rusqlite</font> upgrade.",
         ],
         styles,

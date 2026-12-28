@@ -1,4 +1,4 @@
-# FinTrack-Rustpy v0.1.0 — Backup, Restore & Data Storage Guide
+# FinTrack-Rustpy v0.2.0 — Backup, Restore & Data Storage Guide
 
 ## Where Your Data Lives
 
@@ -41,6 +41,6 @@ FinTrack-Rustpy is strictly offline-first and stores all financial data in a loc
 
 ## Privacy & Security Reminder
 
-- Local SQLite files, backups, and CSV exports are stored **unencrypted at rest** on your local drive in `v0.1.0`.
+- Local SQLite files, backups, and CSV exports are stored **unencrypted at rest** on your local drive in `v0.2.0`.
 - Protect your Windows user account with a strong password and consider enabling Windows BitLocker / Device Encryption on laptops.
 - Never share `finance.sqlite3` in bug reports or public forums.

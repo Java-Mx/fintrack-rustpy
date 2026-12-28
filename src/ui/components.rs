@@ -5,10 +5,11 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Block, BorderType, Borders, Clear, Paragraph},
 };
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::{
     app::{App, CalendarTarget, HitBox, Screen, UiAction, rect_contains},
-    finance::period_label,
+    finance::{MoneyColumnSpec, period_label},
     ui::{
         icons,
         theme::{
@@ -1620,20 +1621,36 @@ pub fn draw_notification_bar(frame: &mut Frame<'_>, app: &App, area: Rect) {
     }
 }
 
-pub fn truncate(value: &str, max_chars: usize) -> String {
-    if max_chars == 0 {
+/// Computes a safe fixed-width `Constraint` for aligned monetary columns so that
+/// currency prefixes and right-aligned numbers never clip or destabilise sibling columns.
+pub fn amount_column_constraint(spec: MoneyColumnSpec, min_w: u16, max_w: u16) -> Constraint {
+    let needed = (spec.total_width() as u16).clamp(min_w, max_w.max(min_w));
+    Constraint::Length(needed)
+}
+
+pub fn truncate(value: &str, max_width: usize) -> String {
+    if max_width == 0 {
         return String::new();
     }
-    let count = value.chars().count();
-    if count <= max_chars {
-        value.to_string()
-    } else if max_chars == 1 {
-        "…".to_string()
-    } else {
-        let mut s: String = value.chars().take(max_chars - 1).collect();
-        s.push('…');
-        s
+    if UnicodeWidthStr::width(value) <= max_width {
+        return value.to_string();
     }
+    if max_width == 1 {
+        return "…".to_string();
+    }
+    let target = max_width - 1;
+    let mut out = String::new();
+    let mut used = 0_usize;
+    for ch in value.chars() {
+        let cw = UnicodeWidthChar::width(ch).unwrap_or(0);
+        if used + cw > target {
+            break;
+        }
+        out.push(ch);
+        used += cw;
+    }
+    out.push('…');
+    out
 }
 
 pub fn visible_tail(value: &str, width: usize) -> String {
