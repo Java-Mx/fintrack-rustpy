@@ -31,9 +31,46 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 println!("{}", Database::default_data_dir()?.display());
                 return Ok(());
             }
+            "--check-updates" => {
+                match updater::check_github_updates_blocking() {
+                    Ok(updater::UpdateCheckOutcome::UpdateAvailable { release }) => {
+                        println!(
+                            "UPDATE_AVAILABLE: current=v{} latest=v{} tag={} asset={}",
+                            updater::CURRENT_VERSION,
+                            release.version,
+                            release.tag_name,
+                            release
+                                .asset
+                                .as_ref()
+                                .map(|a| a.name.as_str())
+                                .unwrap_or("none")
+                        );
+                    }
+                    Ok(updater::UpdateCheckOutcome::UpToDate { latest }) => {
+                        println!(
+                            "UP_TO_DATE: current=v{} latest=v{} tag={}",
+                            updater::CURRENT_VERSION,
+                            latest.version,
+                            latest.tag_name
+                        );
+                    }
+                    Ok(updater::UpdateCheckOutcome::NoStableRelease) => {
+                        println!("NO_STABLE_RELEASE: current=v{}", updater::CURRENT_VERSION);
+                    }
+                    Err(err) => {
+                        eprintln!(
+                            "UPDATE_CHECK_ERROR [{}]: {}",
+                            err.kind.short_label(),
+                            err.display_message()
+                        );
+                        std::process::exit(1);
+                    }
+                }
+                return Ok(());
+            }
             "--help" | "-h" => {
                 println!(
-                    "FinTrack-Rustpy v{}\nOffline-first personal finance manager for the terminal\n\nUSAGE:\n  FinTrack.exe [OPTIONS]\n\nOPTIONS:\n  -V, --version         Print version information and exit\n  --print-data-dir      Print active database directory and exit\n  -h, --help            Print help information and exit\n\nENVIRONMENT:\n  FINTRACK_DATA_DIR     Optional override directory for finance.sqlite3",
+                    "FinTrack-Rustpy v{}\nOffline-first personal finance manager for the terminal\n\nUSAGE:\n  Fintrack.exe [OPTIONS]\n\nOPTIONS:\n  -V, --version         Print version information and exit\n  --print-data-dir      Print active database directory and exit\n  --check-updates       Check GitHub Releases over HTTPS and exit\n  -h, --help            Print help information and exit\n\nENVIRONMENT:\n  FINTRACK_DATA_DIR     Optional override directory for finance.sqlite3",
                     env!("CARGO_PKG_VERSION")
                 );
                 return Ok(());

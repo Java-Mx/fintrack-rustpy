@@ -76,15 +76,73 @@ pub struct SelectedAsset {
     pub kind: AssetInstallKind,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateErrorKind {
+    Offline,
+    DnsFailure,
+    Timeout,
+    TlsConfig,
+    TlsCertificate,
+    RateLimited,
+    ServerError,
+    InvalidResponse,
+    NoStableRelease,
+    ChecksumMismatch,
+    InstallError,
+}
+
+impl UpdateErrorKind {
+    pub fn short_label(self) -> &'static str {
+        match self {
+            Self::Offline => "Unavailable (offline)",
+            Self::DnsFailure => "Unavailable (DNS error)",
+            Self::Timeout => "Unavailable (timed out)",
+            Self::TlsConfig => "Unavailable (TLS config error)",
+            Self::TlsCertificate => "Unavailable (TLS cert error)",
+            Self::RateLimited => "Unavailable (rate limited)",
+            Self::ServerError => "Unavailable (GitHub error)",
+            Self::InvalidResponse => "Unavailable (invalid response)",
+            Self::NoStableRelease => "No stable release published",
+            Self::ChecksumMismatch => "Verification failed",
+            Self::InstallError => "Install failed",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpdateError {
+    pub kind: UpdateErrorKind,
+    pub summary: String,
+    pub detail: Option<String>,
+}
+
+impl UpdateError {
+    pub fn new(kind: UpdateErrorKind, summary: impl Into<String>, detail: Option<String>) -> Self {
+        Self {
+            kind,
+            summary: summary.into(),
+            detail,
+        }
+    }
+
+    pub fn display_message(&self) -> String {
+        match &self.detail {
+            Some(d) if !d.trim().is_empty() => format!("{} ({})", self.summary, d.trim()),
+            _ => self.summary.clone(),
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum UpdateCheckOutcome {
-    UpToDate { latest: Option<Box<ReleaseInfo>> },
+    UpToDate { latest: Box<ReleaseInfo> },
+    NoStableRelease,
     UpdateAvailable { release: Box<ReleaseInfo> },
 }
 
 #[derive(Debug, Clone)]
 pub enum UpdateEvent {
-    CheckCompleted(Result<UpdateCheckOutcome, String>),
+    CheckCompleted(Result<UpdateCheckOutcome, UpdateError>),
     DownloadProgress {
         downloaded: u64,
         total: Option<u64>,
@@ -94,7 +152,7 @@ pub enum UpdateEvent {
         message: String,
         should_exit: bool,
     },
-    InstallFailed(String),
+    InstallFailed(UpdateError),
 }
 
 #[derive(Debug, Clone, Default)]
@@ -103,6 +161,7 @@ pub enum UpdatePhase {
     Idle,
     Checking,
     UpToDate,
+    NoStableRelease,
     Available,
     ConfirmingInstall,
     Downloading {
@@ -113,7 +172,7 @@ pub enum UpdatePhase {
     Installed {
         message: String,
     },
-    Error(String),
+    Error(UpdateError),
 }
 
 #[derive(Debug, Clone)]
@@ -343,14 +402,25 @@ pub fn evaluate_releases_for_platform(
     releases: &[GitHubRelease],
     target_os: &str,
     target_arch: &str,
-) -> Result<UpdateCheckOutcome, String> {
+) -> Result<UpdateCheckOutcome, UpdateError> {
     let Some((rel, latest_ver)) = select_latest_stable_release(releases) else {
-        let _ = parse_semver_tag(current_version)
-            .ok_or_else(|| format!("Invalid installed version: {current_version}"))?;
-        return Ok(UpdateCheckOutcome::UpToDate { latest: None });
+        let _ = parse_semver_tag(current_version).ok_or_else(|| {
+            UpdateError::new(
+                UpdateErrorKind::InvalidResponse,
+                format!("Invalid installed version: {current_version}"),
+                None,
+            )
+        })?;
+        return Ok(UpdateCheckOutcome::NoStableRelease);
     };
 
-    let newer = is_newer_version(current_version, &rel.tag_name)?;
+    let newer = is_newer_version(current_version, &rel.tag_name).map_err(|e| {
+        UpdateError::new(
+            UpdateErrorKind::InvalidResponse,
+            "Invalid version metadata in release",
+            Some(e),
+        )
+    })?;
     let published_date = rel
         .published_at
         .as_deref()
@@ -385,20 +455,158 @@ pub fn evaluate_releases_for_platform(
         })
     } else {
         Ok(UpdateCheckOutcome::UpToDate {
-            latest: Some(Box::new(info)),
+            latest: Box::new(info),
         })
     }
 }
 
+/// Classifies `ureq` transport, TLS, DNS, timeout, and protocol failures into accurate
+/// user-facing categories — never mislabeling TLS configuration or cert errors as "Offline".
+pub fn classify_ureq_error(err: &ureq::Error) -> UpdateError {
+    match err {
+        ureq::Error::HostNotFound => UpdateError::new(
+            UpdateErrorKind::DnsFailure,
+            "DNS resolution failed for api.github.com",
+            Some("Check your network DNS settings or internet connection.".into()),
+        ),
+        ureq::Error::Timeout(t) => UpdateError::new(
+            UpdateErrorKind::Timeout,
+            "Connection to GitHub timed out",
+            Some(t.to_string()),
+        ),
+        ureq::Error::Tls(msg) => UpdateError::new(
+            UpdateErrorKind::TlsConfig,
+            "HTTPS/TLS configuration error",
+            Some((*msg).to_string()),
+        ),
+        ureq::Error::RequireHttpsOnly(uri) => UpdateError::new(
+            UpdateErrorKind::TlsConfig,
+            "Blocked non-HTTPS update URL",
+            Some(uri.clone()),
+        ),
+        ureq::Error::NativeTls(e) => UpdateError::new(
+            UpdateErrorKind::TlsCertificate,
+            "TLS certificate or handshake verification failed",
+            Some(e.to_string()),
+        ),
+        ureq::Error::Pem(e) => UpdateError::new(
+            UpdateErrorKind::TlsCertificate,
+            "TLS certificate parsing error",
+            Some(e.to_string()),
+        ),
+        ureq::Error::Der(e) => UpdateError::new(
+            UpdateErrorKind::TlsCertificate,
+            "TLS certificate encoding error",
+            Some(e.to_string()),
+        ),
+        ureq::Error::ConnectionFailed => UpdateError::new(
+            UpdateErrorKind::Offline,
+            "No internet connection (could not connect to GitHub)",
+            None,
+        ),
+        ureq::Error::Io(io_err) => {
+            use std::io::ErrorKind;
+            let raw = io_err.to_string();
+            let lower = raw.to_ascii_lowercase();
+            if io_err.kind() == ErrorKind::TimedOut {
+                UpdateError::new(
+                    UpdateErrorKind::Timeout,
+                    "Connection to GitHub timed out",
+                    Some(raw),
+                )
+            } else if lower.contains("dns")
+                || lower.contains("no such host")
+                || lower.contains("name or service not known")
+                || lower.contains("failed to lookup address")
+            {
+                UpdateError::new(
+                    UpdateErrorKind::DnsFailure,
+                    "DNS resolution failed for GitHub",
+                    Some(raw),
+                )
+            } else if matches!(
+                io_err.kind(),
+                ErrorKind::ConnectionRefused
+                    | ErrorKind::ConnectionReset
+                    | ErrorKind::ConnectionAborted
+                    | ErrorKind::NotConnected
+                    | ErrorKind::NetworkUnreachable
+                    | ErrorKind::HostUnreachable
+            ) {
+                UpdateError::new(
+                    UpdateErrorKind::Offline,
+                    "No internet connection or network unreachable",
+                    Some(raw),
+                )
+            } else {
+                UpdateError::new(
+                    UpdateErrorKind::Offline,
+                    "Network error while contacting GitHub",
+                    Some(raw),
+                )
+            }
+        }
+        ureq::Error::StatusCode(403 | 429) => UpdateError::new(
+            UpdateErrorKind::RateLimited,
+            "GitHub API rate limit reached; try again later",
+            None,
+        ),
+        ureq::Error::StatusCode(code) if *code >= 500 => UpdateError::new(
+            UpdateErrorKind::ServerError,
+            format!("GitHub server error (HTTP {code})"),
+            None,
+        ),
+        other => UpdateError::new(
+            UpdateErrorKind::InvalidResponse,
+            "Unexpected error from GitHub Releases request",
+            Some(other.to_string()),
+        ),
+    }
+}
+
+pub fn classify_http_status(status: u16) -> Option<UpdateError> {
+    if (200..300).contains(&status) {
+        return None;
+    }
+    Some(match status {
+        403 | 429 => UpdateError::new(
+            UpdateErrorKind::RateLimited,
+            "GitHub API rate limit reached; try again later",
+            Some(format!("HTTP {status}")),
+        ),
+        404 => UpdateError::new(
+            UpdateErrorKind::NoStableRelease,
+            "No published GitHub releases found for this repository",
+            Some("HTTP 404".into()),
+        ),
+        500..=599 => UpdateError::new(
+            UpdateErrorKind::ServerError,
+            format!("GitHub Releases server error (HTTP {status})"),
+            None,
+        ),
+        _ => UpdateError::new(
+            UpdateErrorKind::InvalidResponse,
+            format!("GitHub Releases returned unexpected HTTP {status}"),
+            None,
+        ),
+    })
+}
+
 fn build_http_agent(timeout_secs: u64) -> ureq::Agent {
+    let tls = ureq::tls::TlsConfig::builder()
+        .provider(ureq::tls::TlsProvider::NativeTls)
+        .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+        .build();
     let config = ureq::Agent::config_builder()
+        .tls_config(tls)
+        .https_only(true)
         .timeout_global(Some(Duration::from_secs(timeout_secs)))
         .http_status_as_error(false)
         .build();
     config.into()
 }
 
-pub fn check_github_updates_blocking() -> Result<UpdateCheckOutcome, String> {
+pub fn check_github_updates_blocking() -> Result<UpdateCheckOutcome, UpdateError> {
     let url = format!("https://api.github.com/repos/{REPO_OWNER}/{REPO_NAME}/releases?per_page=10");
     let agent = build_http_agent(CHECK_TIMEOUT_SECS);
     let mut response = agent
@@ -406,25 +614,27 @@ pub fn check_github_updates_blocking() -> Result<UpdateCheckOutcome, String> {
         .header("User-Agent", &format!("FinTrack-Rustpy/{CURRENT_VERSION}"))
         .header("Accept", "application/vnd.github+json")
         .call()
-        .map_err(|e| format!("Unable to reach GitHub Releases (offline or network error): {e}"))?;
+        .map_err(|e| classify_ureq_error(&e))?;
 
     let status = response.status().as_u16();
-    if status == 403 || status == 429 {
-        return Err("GitHub API rate limit reached. Try checking again later.".into());
-    }
-    if status == 404 {
-        return Err("No published GitHub releases were found for this repository.".into());
-    }
-    if !(200..300).contains(&status) {
-        return Err(format!("GitHub Releases returned HTTP {status}."));
+    if let Some(err) = classify_http_status(status) {
+        return Err(err);
     }
 
-    let body = response
-        .body_mut()
-        .read_to_string()
-        .map_err(|e| format!("Failed reading GitHub Releases response: {e}"))?;
-    let releases: Vec<GitHubRelease> = serde_json::from_str(&body)
-        .map_err(|e| format!("Received invalid release metadata from GitHub: {e}"))?;
+    let body = response.body_mut().read_to_string().map_err(|e| {
+        UpdateError::new(
+            UpdateErrorKind::InvalidResponse,
+            "Failed reading GitHub Releases response",
+            Some(e.to_string()),
+        )
+    })?;
+    let releases: Vec<GitHubRelease> = serde_json::from_str(&body).map_err(|e| {
+        UpdateError::new(
+            UpdateErrorKind::InvalidResponse,
+            "Invalid JSON payload from GitHub Releases API",
+            Some(e.to_string()),
+        )
+    })?;
 
     evaluate_releases_for_platform(
         CURRENT_VERSION,
@@ -449,19 +659,23 @@ fn download_url_to_file(
     dest: &Path,
     expected_total: Option<u64>,
     tx: &mpsc::Sender<UpdateEvent>,
-) -> Result<(), String> {
+) -> Result<(), UpdateError> {
     if !url.starts_with("https://") {
-        return Err("Refusing to download update over non-HTTPS URL.".into());
+        return Err(UpdateError::new(
+            UpdateErrorKind::TlsConfig,
+            "Refusing to download update over non-HTTPS URL",
+            None,
+        ));
     }
     let mut response = agent
         .get(url)
         .header("User-Agent", &format!("FinTrack-Rustpy/{CURRENT_VERSION}"))
         .call()
-        .map_err(|e| format!("Download failed: {e}"))?;
+        .map_err(|e| classify_ureq_error(&e))?;
 
     let status = response.status().as_u16();
-    if !(200..300).contains(&status) {
-        return Err(format!("Update download failed with HTTP {status}."));
+    if let Some(err) = classify_http_status(status) {
+        return Err(err);
     }
     let content_len = response
         .headers()
@@ -471,20 +685,35 @@ fn download_url_to_file(
         .or(expected_total);
 
     let mut reader = response.body_mut().as_reader();
-    let mut file = File::create(dest).map_err(|e| format!("Failed creating temp file: {e}"))?;
+    let mut file = File::create(dest).map_err(|e| {
+        UpdateError::new(
+            UpdateErrorKind::InstallError,
+            "Failed creating temporary update file",
+            Some(e.to_string()),
+        )
+    })?;
     let mut buf = [0_u8; 32 * 1024];
     let mut downloaded: u64 = 0;
     let mut last_report: u64 = 0;
 
     loop {
-        let n = reader
-            .read(&mut buf)
-            .map_err(|e| format!("Interrupted while downloading update: {e}"))?;
+        let n = reader.read(&mut buf).map_err(|e| {
+            UpdateError::new(
+                UpdateErrorKind::Offline,
+                "Interrupted while downloading update",
+                Some(e.to_string()),
+            )
+        })?;
         if n == 0 {
             break;
         }
-        file.write_all(&buf[..n])
-            .map_err(|e| format!("Failed writing update file: {e}"))?;
+        file.write_all(&buf[..n]).map_err(|e| {
+            UpdateError::new(
+                UpdateErrorKind::InstallError,
+                "Failed writing update file",
+                Some(e.to_string()),
+            )
+        })?;
         downloaded = downloaded.saturating_add(n as u64);
         if downloaded.saturating_sub(last_report) >= 64 * 1024 {
             last_report = downloaded;
@@ -495,8 +724,13 @@ fn download_url_to_file(
             });
         }
     }
-    file.flush()
-        .map_err(|e| format!("Failed flushing update file: {e}"))?;
+    file.flush().map_err(|e| {
+        UpdateError::new(
+            UpdateErrorKind::InstallError,
+            "Failed flushing update file",
+            Some(e.to_string()),
+        )
+    })?;
     let _ = tx.send(UpdateEvent::DownloadProgress {
         downloaded,
         total: content_len.or(Some(downloaded)),
@@ -536,18 +770,24 @@ fn perform_download_and_install(
     data_dir: &Path,
     backup_note: &str,
     tx: &mpsc::Sender<UpdateEvent>,
-) -> Result<(String, bool), String> {
+) -> Result<(String, bool), UpdateError> {
     let asset = release.asset.as_ref().ok_or_else(|| {
-        format!(
-            "No compatible update package is published for {}/{}. Visit {} to install manually.",
-            std::env::consts::OS,
-            std::env::consts::ARCH,
-            release.html_url
+        UpdateError::new(
+            UpdateErrorKind::InstallError,
+            format!(
+                "No compatible update package is published for {}/{}",
+                std::env::consts::OS,
+                std::env::consts::ARCH
+            ),
+            Some(format!("Visit {} to install manually.", release.html_url)),
         )
     })?;
     let checksum_asset = release.checksum_asset.as_ref().ok_or_else(|| {
-        "Release does not provide a SHA-256 checksum manifest. Refusing unverified execution."
-            .to_string()
+        UpdateError::new(
+            UpdateErrorKind::ChecksumMismatch,
+            "Release has no SHA-256 checksum manifest; refusing unverified execution",
+            None,
+        )
     })?;
 
     let _ = tx.send(UpdateEvent::DownloadProgress {
@@ -558,37 +798,59 @@ fn perform_download_and_install(
 
     let agent = build_http_agent(DOWNLOAD_TIMEOUT_SECS);
     if !checksum_asset.browser_download_url.starts_with("https://") {
-        return Err("Refusing non-HTTPS checksum download URL.".into());
+        return Err(UpdateError::new(
+            UpdateErrorKind::TlsConfig,
+            "Refusing non-HTTPS checksum download URL",
+            None,
+        ));
     }
     let mut cs_resp = agent
         .get(&checksum_asset.browser_download_url)
         .header("User-Agent", &format!("FinTrack-Rustpy/{CURRENT_VERSION}"))
         .call()
-        .map_err(|e| format!("Failed downloading checksum manifest: {e}"))?;
+        .map_err(|e| classify_ureq_error(&e))?;
     let cs_status = cs_resp.status().as_u16();
-    if !(200..300).contains(&cs_status) {
-        return Err(format!("Checksum download returned HTTP {cs_status}."));
+    if let Some(err) = classify_http_status(cs_status) {
+        return Err(err);
     }
     let manifest_text = cs_resp
         .body_mut()
         .with_config()
         .limit(MAX_CHECKSUM_FILE_BYTES as u64)
         .read_to_string()
-        .map_err(|e| format!("Failed reading checksum manifest: {e}"))?;
+        .map_err(|e| {
+            UpdateError::new(
+                UpdateErrorKind::InvalidResponse,
+                "Failed reading SHA-256 checksum manifest",
+                Some(e.to_string()),
+            )
+        })?;
     let expected_hash = extract_expected_sha256(&manifest_text, &asset.name).ok_or_else(|| {
-        format!(
-            "No SHA-256 entry found for '{}' in {}. Download aborted.",
-            asset.name, checksum_asset.name
+        UpdateError::new(
+            UpdateErrorKind::ChecksumMismatch,
+            format!("No SHA-256 entry found for '{}'", asset.name),
+            Some(checksum_asset.name.clone()),
         )
     })?;
 
     let updates_dir = data_dir.join("updates").join(&release.tag_name);
-    fs::create_dir_all(&updates_dir)
-        .map_err(|e| format!("Could not prepare update directory: {e}"))?;
+    fs::create_dir_all(&updates_dir).map_err(|e| {
+        UpdateError::new(
+            UpdateErrorKind::InstallError,
+            "Could not prepare local updates directory",
+            Some(e.to_string()),
+        )
+    })?;
     let safe_name = Path::new(&asset.name)
         .file_name()
         .and_then(|s| s.to_str())
-        .ok_or_else(|| "Invalid asset filename from release metadata.".to_string())?;
+        .ok_or_else(|| {
+            UpdateError::new(
+                UpdateErrorKind::InvalidResponse,
+                "Invalid asset filename in release metadata",
+                None,
+            )
+        })?;
     let dest_path = updates_dir.join(safe_name);
     let temp_path = updates_dir.join(format!("{safe_name}.part"));
 
@@ -615,14 +877,23 @@ fn perform_download_and_install(
 
     if let Err(err) = verify_file_sha256(&temp_path, &expected_hash) {
         let _ = fs::remove_file(&temp_path);
-        return Err(err);
+        return Err(UpdateError::new(
+            UpdateErrorKind::ChecksumMismatch,
+            err,
+            None,
+        ));
     }
 
     if dest_path.exists() {
         let _ = fs::remove_file(&dest_path);
     }
-    fs::rename(&temp_path, &dest_path)
-        .map_err(|e| format!("Failed finalising verified download: {e}"))?;
+    fs::rename(&temp_path, &dest_path).map_err(|e| {
+        UpdateError::new(
+            UpdateErrorKind::InstallError,
+            "Failed finalising verified download",
+            Some(e.to_string()),
+        )
+    })?;
 
     match asset.kind {
         AssetInstallKind::WindowsInstallerExe => {
@@ -637,9 +908,13 @@ fn perform_download_and_install(
                     .args(["/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS"])
                     .spawn()
                     .map_err(|e| {
-                        format!(
-                            "Verified installer saved at {}, but failed to launch automatically: {e}. Run it manually to complete the upgrade.",
-                            dest_path.display()
+                        UpdateError::new(
+                            UpdateErrorKind::InstallError,
+                            format!(
+                                "Verified installer saved at {}, but failed to launch automatically",
+                                dest_path.display()
+                            ),
+                            Some(e.to_string()),
                         )
                     })?;
                 Ok((
@@ -826,11 +1101,46 @@ mod tests {
             evaluate_releases_for_platform("0.2.0", &releases, "windows", "x86_64").unwrap();
         assert!(matches!(current, UpdateCheckOutcome::UpToDate { .. }));
 
-        // Empty release list (e.g., no stable release yet) does not crash
+        // Empty release list (e.g., no stable release yet) is distinguished from network errors
         let empty = evaluate_releases_for_platform("0.2.0", &[], "windows", "x86_64").unwrap();
-        assert!(matches!(
-            empty,
-            UpdateCheckOutcome::UpToDate { latest: None }
-        ));
+        assert!(matches!(empty, UpdateCheckOutcome::NoStableRelease));
+    }
+
+    #[test]
+    fn error_classification_distinguishes_tls_dns_timeout_rate_limit_and_offline() {
+        let tls_cfg = classify_ureq_error(&ureq::Error::Tls("provider error"));
+        assert_eq!(tls_cfg.kind, UpdateErrorKind::TlsConfig);
+        assert!(
+            !tls_cfg
+                .kind
+                .short_label()
+                .to_ascii_lowercase()
+                .contains("offline")
+        );
+
+        let dns = classify_ureq_error(&ureq::Error::HostNotFound);
+        assert_eq!(dns.kind, UpdateErrorKind::DnsFailure);
+
+        let timeout = classify_ureq_error(&ureq::Error::Timeout(ureq::Timeout::Global));
+        assert_eq!(timeout.kind, UpdateErrorKind::Timeout);
+
+        let offline = classify_ureq_error(&ureq::Error::ConnectionFailed);
+        assert_eq!(offline.kind, UpdateErrorKind::Offline);
+
+        let rate = classify_http_status(429).unwrap();
+        assert_eq!(rate.kind, UpdateErrorKind::RateLimited);
+
+        let srv = classify_http_status(503).unwrap();
+        assert_eq!(srv.kind, UpdateErrorKind::ServerError);
+
+        let not_found = classify_http_status(404).unwrap();
+        assert_eq!(not_found.kind, UpdateErrorKind::NoStableRelease);
+
+        // Ensure configured HTTP agent uses NativeTls + PlatformVerifier (never defaults to disabled Rustls)
+        let agent = build_http_agent(5);
+        assert_eq!(
+            agent.config().tls_config().provider(),
+            ureq::tls::TlsProvider::NativeTls
+        );
     }
 }

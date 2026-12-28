@@ -20,7 +20,10 @@ use crate::{
         RepaymentRecord, TransactionKind, TransactionRecord,
     },
     ui::theme::{Theme, ThemeColorSlot, ThemePreset},
-    updater::{self, UpdateCheckOutcome, UpdateEvent, UpdatePhase, UpdaterState},
+    updater::{
+        self, UpdateCheckOutcome, UpdateError, UpdateErrorKind, UpdateEvent, UpdatePhase,
+        UpdaterState,
+    },
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -736,8 +739,13 @@ impl App {
                 }
             }
             UpdateEvent::CheckCompleted(Ok(UpdateCheckOutcome::UpToDate { latest })) => {
-                self.updater.latest_release = latest.map(|b| *b);
+                self.updater.latest_release = Some(*latest);
                 self.updater.phase = UpdatePhase::UpToDate;
+                self.updater.indicator_unread = false;
+            }
+            UpdateEvent::CheckCompleted(Ok(UpdateCheckOutcome::NoStableRelease)) => {
+                self.updater.latest_release = None;
+                self.updater.phase = UpdatePhase::NoStableRelease;
                 self.updater.indicator_unread = false;
             }
             UpdateEvent::CheckCompleted(Err(err)) => {
@@ -2645,8 +2653,10 @@ impl App {
                             ));
                         }
                         Err(err) => {
-                            self.updater.phase = UpdatePhase::Error(format!(
-                                "Pre-update database backup failed ({err}). Update aborted to protect your records."
+                            self.updater.phase = UpdatePhase::Error(UpdateError::new(
+                                UpdateErrorKind::InstallError,
+                                "Pre-update database backup failed; update aborted to protect your records",
+                                Some(err.to_string()),
                             ));
                         }
                     }
@@ -5426,9 +5436,11 @@ mod tests {
         assert!(matches!(app.updater.phase, UpdatePhase::Available));
 
         // Offline / network error must NOT break normal finance operations
-        app.apply_update_event(UpdateEvent::CheckCompleted(Err(
-            "Unable to reach GitHub Releases (offline)".into(),
-        )));
+        app.apply_update_event(UpdateEvent::CheckCompleted(Err(UpdateError::new(
+            UpdateErrorKind::Offline,
+            "No internet connection",
+            None,
+        ))));
         assert!(matches!(app.updater.phase, UpdatePhase::Error(_)));
         app.handle_action(UiAction::CancelSettings, &mut database)
             .unwrap();
