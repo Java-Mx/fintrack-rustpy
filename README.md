@@ -177,7 +177,8 @@ fintrack-rustpy/
 ├── docs/
 │   ├── ARCHITECTURE.md                 # System architecture, schema & accounting model
 │   ├── DEVELOPMENT.md                  # Developer workflow, testing & migration guide
-│   └── DEPLOYMENT.md                   # Cross-platform builds & packaging instructions
+│   ├── DEPLOYMENT.md                   # Cross-platform builds & packaging instructions
+│   └── UPGRADING.md                    # Upgrading from v0.1.0, in-app updates & rollback guide
 └── .github/                            # CI workflow, Dependabot, issue & PR templates
 ```
 
