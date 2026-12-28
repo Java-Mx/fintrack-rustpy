@@ -12,8 +12,9 @@ use crate::{
     models::TransactionKind,
     ui::{
         components::{
-            ButtonItem, SectionHeader, TableCell, TableColumn, ToolbarItem, draw_financial_table,
-            draw_footer_bar, draw_secondary_toolbar, draw_summary_card,
+            ButtonItem, SectionHeader, TableCell, TableColumn, ToolbarItem,
+            amount_column_constraint, draw_financial_table, draw_footer_bar,
+            draw_secondary_toolbar, draw_summary_card,
         },
         icons,
         theme::SPACE_SECTION_GAP,
@@ -91,6 +92,8 @@ pub fn draw_transactions(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
     let visible = app.visible_transactions();
     let has_rows = !visible.is_empty();
     let wide = area.width >= 96;
+    let tx_amounts: Vec<i64> = visible.iter().map(|r| r.amount.0).collect();
+    let tx_spec = app.amount_spec(&tx_amounts, 4);
 
     let rows: Vec<Vec<TableCell>> = visible
         .iter()
@@ -124,7 +127,13 @@ pub fn draw_transactions(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                     t.text_secondary,
                 ));
             }
-            cells.push(TableCell::new(app.format_amount(record.amount.0), semantic).bold());
+            cells.push(
+                TableCell::new(
+                    app.format_amount_aligned(record.amount.0, tx_spec.number_width),
+                    semantic,
+                )
+                .bold(),
+            );
             cells
         })
         .collect();
@@ -148,7 +157,7 @@ pub fn draw_transactions(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             },
             TableColumn {
                 title: "Description",
-                constraint: Constraint::Min(18),
+                constraint: Constraint::Min(14),
                 align: Alignment::Left,
             },
             TableColumn {
@@ -158,7 +167,7 @@ pub fn draw_transactions(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             },
             TableColumn {
                 title: "Amount",
-                constraint: Constraint::Length(16),
+                constraint: amount_column_constraint(tx_spec, 16, 24),
                 align: Alignment::Right,
             },
         ]
@@ -181,12 +190,12 @@ pub fn draw_transactions(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             },
             TableColumn {
                 title: "Description",
-                constraint: Constraint::Min(14),
+                constraint: Constraint::Min(10),
                 align: Alignment::Left,
             },
             TableColumn {
                 title: "Amount",
-                constraint: Constraint::Length(15),
+                constraint: amount_column_constraint(tx_spec, 15, 22),
                 align: Alignment::Right,
             },
         ]
@@ -237,7 +246,7 @@ pub fn draw_transactions(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
         )),
         ToolbarItem::Separator,
         ToolbarItem::Button(
-            ButtonItem::secondary("Edit", UiAction::EditSelected).disabled(!has_rows),
+            ButtonItem::secondary("Edit Entry", UiAction::EditSelected).disabled(!has_rows),
         ),
         ToolbarItem::Button(
             ButtonItem::destructive("Delete", UiAction::DeleteSelected).disabled(!has_rows),
@@ -309,6 +318,12 @@ pub fn draw_contributions(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             .is_some_and(|r| r.outstanding.0 > 0);
 
     if app.contribution_filter == ContributionFilter::Summary {
+        let share_vals: Vec<i64> = app
+            .contribution_shares
+            .iter()
+            .map(|s| s.amount_cents)
+            .collect();
+        let share_spec = app.amount_spec(&share_vals, 4);
         let rows: Vec<Vec<TableCell>> = app
             .contribution_shares
             .iter()
@@ -322,7 +337,11 @@ pub fn draw_contributions(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                 let bar_str = "█".repeat(bars);
                 vec![
                     TableCell::new(share.person.clone(), t.text_primary).bold(),
-                    TableCell::new(app.format_amount(share.amount_cents), t.incoming).bold(),
+                    TableCell::new(
+                        app.format_amount_aligned(share.amount_cents, share_spec.number_width),
+                        t.incoming,
+                    )
+                    .bold(),
                     TableCell::new(pct, t.accent_primary).bold(),
                     TableCell::new(bar_str, t.accent_secondary),
                 ]
@@ -336,7 +355,7 @@ pub fn draw_contributions(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             },
             TableColumn {
                 title: "Total Amount",
-                constraint: Constraint::Length(18),
+                constraint: amount_column_constraint(share_spec, 16, 24),
                 align: Alignment::Right,
             },
             TableColumn {
@@ -369,7 +388,13 @@ pub fn draw_contributions(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
     } else {
         let records = app.visible_contributions();
         let total_cents: i64 = records.iter().map(|r| r.amount.0).sum();
-        let total_str = app.format_amount(total_cents);
+        let contrib_vals: Vec<i64> = records
+            .iter()
+            .flat_map(|r| [r.amount.0, r.outstanding.0])
+            .chain([total_cents])
+            .collect();
+        let contrib_spec = app.amount_spec(&contrib_vals, 4);
+        let total_str = app.format_amount_aligned(total_cents, contrib_spec.number_width);
         let rows: Vec<Vec<TableCell>> = records
             .iter()
             .map(|record| {
@@ -396,10 +421,17 @@ pub fn draw_contributions(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                     TableCell::new(type_short, type_color),
                     TableCell::new(record.description.clone(), t.text_primary),
                     TableCell::new(party, t.text_secondary),
-                    TableCell::new(app.format_amount(record.amount.0), t.text_primary).bold(),
+                    TableCell::new(
+                        app.format_amount_aligned(record.amount.0, contrib_spec.number_width),
+                        t.text_primary,
+                    )
+                    .bold(),
                     TableCell::new(
                         if record.outstanding.0 > 0 {
-                            app.format_amount(record.outstanding.0)
+                            app.format_amount_aligned(
+                                record.outstanding.0,
+                                contrib_spec.number_width,
+                            )
                         } else {
                             "Settled".into()
                         },
@@ -421,22 +453,22 @@ pub fn draw_contributions(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             },
             TableColumn {
                 title: "Description",
-                constraint: Constraint::Min(14),
+                constraint: Constraint::Min(10),
                 align: Alignment::Left,
             },
             TableColumn {
                 title: "Party",
-                constraint: Constraint::Length(18),
+                constraint: Constraint::Length(16),
                 align: Alignment::Left,
             },
             TableColumn {
                 title: "Amount",
-                constraint: Constraint::Length(14),
+                constraint: amount_column_constraint(contrib_spec, 14, 22),
                 align: Alignment::Right,
             },
             TableColumn {
                 title: "Outstanding",
-                constraint: Constraint::Length(14),
+                constraint: amount_column_constraint(contrib_spec, 14, 22),
                 align: Alignment::Right,
             },
         ];
@@ -599,6 +631,8 @@ pub fn draw_debtors(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             .is_some_and(|l| l.outstanding.0 > 0);
 
     if app.debt_filter == DebtFilter::Repayments {
+        let rep_vals: Vec<i64> = app.repayments.iter().map(|r| r.amount.0).collect();
+        let rep_spec = app.amount_spec(&rep_vals, 4);
         let rows: Vec<Vec<TableCell>> = app
             .repayments
             .iter()
@@ -616,7 +650,11 @@ pub fn draw_debtors(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                         format!("#{} {}", rep.loan_id, rep.description),
                         t.text_secondary,
                     ),
-                    TableCell::new(app.format_amount(rep.amount.0), color).bold(),
+                    TableCell::new(
+                        app.format_amount_aligned(rep.amount.0, rep_spec.number_width),
+                        color,
+                    )
+                    .bold(),
                 ]
             })
             .collect();
@@ -638,12 +676,12 @@ pub fn draw_debtors(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             },
             TableColumn {
                 title: "Description",
-                constraint: Constraint::Min(14),
+                constraint: Constraint::Min(12),
                 align: Alignment::Left,
             },
             TableColumn {
                 title: "Amount",
-                constraint: Constraint::Length(16),
+                constraint: amount_column_constraint(rep_spec, 16, 24),
                 align: Alignment::Right,
             },
         ];
@@ -666,7 +704,13 @@ pub fn draw_debtors(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
     } else {
         let loans = app.visible_loans();
         let visible_out: i64 = loans.iter().map(|l| l.outstanding.0).sum();
-        let visible_out_str = app.format_amount(visible_out);
+        let loan_vals: Vec<i64> = loans
+            .iter()
+            .flat_map(|l| [l.principal.0, l.repaid.0, l.outstanding.0])
+            .chain([visible_out])
+            .collect();
+        let loan_spec = app.amount_spec(&loan_vals, 4);
+        let visible_out_str = app.format_amount_aligned(visible_out, loan_spec.number_width);
         let wide = area.width >= 96;
         let rows: Vec<Vec<TableCell>> = loans
             .iter()
@@ -695,10 +739,16 @@ pub fn draw_debtors(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                             t.text_secondary
                         },
                     ),
-                    TableCell::new(app.format_amount(loan.principal.0), t.text_primary),
-                    TableCell::new(app.format_amount(loan.repaid.0), t.incoming),
                     TableCell::new(
-                        app.format_amount(loan.outstanding.0),
+                        app.format_amount_aligned(loan.principal.0, loan_spec.number_width),
+                        t.text_primary,
+                    ),
+                    TableCell::new(
+                        app.format_amount_aligned(loan.repaid.0, loan_spec.number_width),
+                        t.incoming,
+                    ),
+                    TableCell::new(
+                        app.format_amount_aligned(loan.outstanding.0, loan_spec.number_width),
                         if loan.outstanding.0 > 0 {
                             t.debt_warning
                         } else {
@@ -726,7 +776,7 @@ pub fn draw_debtors(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             vec![
                 TableColumn {
                     title: "Person",
-                    constraint: Constraint::Min(14),
+                    constraint: Constraint::Min(12),
                     align: Alignment::Left,
                 },
                 TableColumn {
@@ -736,17 +786,17 @@ pub fn draw_debtors(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                 },
                 TableColumn {
                     title: "Principal",
-                    constraint: Constraint::Length(14),
+                    constraint: amount_column_constraint(loan_spec, 14, 20),
                     align: Alignment::Right,
                 },
                 TableColumn {
                     title: "Repaid",
-                    constraint: Constraint::Length(14),
+                    constraint: amount_column_constraint(loan_spec, 14, 20),
                     align: Alignment::Right,
                 },
                 TableColumn {
                     title: "Outstanding",
-                    constraint: Constraint::Length(14),
+                    constraint: amount_column_constraint(loan_spec, 14, 20),
                     align: Alignment::Right,
                 },
                 TableColumn {
@@ -764,7 +814,7 @@ pub fn draw_debtors(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             vec![
                 TableColumn {
                     title: "Person",
-                    constraint: Constraint::Min(11),
+                    constraint: Constraint::Min(10),
                     align: Alignment::Left,
                 },
                 TableColumn {
@@ -774,17 +824,17 @@ pub fn draw_debtors(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                 },
                 TableColumn {
                     title: "Principal",
-                    constraint: Constraint::Length(12),
+                    constraint: amount_column_constraint(loan_spec, 12, 17),
                     align: Alignment::Right,
                 },
                 TableColumn {
                     title: "Repaid",
-                    constraint: Constraint::Length(12),
+                    constraint: amount_column_constraint(loan_spec, 12, 17),
                     align: Alignment::Right,
                 },
                 TableColumn {
                     title: "Balance",
-                    constraint: Constraint::Length(12),
+                    constraint: amount_column_constraint(loan_spec, 12, 17),
                     align: Alignment::Right,
                 },
                 TableColumn {
@@ -898,6 +948,29 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
         app.report.clone()
     };
 
+    let rep_amounts = [
+        active_report.opening_balance,
+        active_report.cash_received,
+        active_report.expenses,
+        active_report.money_lent,
+        active_report.money_borrowed,
+        active_report.repayments_received,
+        active_report.repayments_made,
+        active_report.contributions,
+        active_report.net_cash_flow,
+        active_report.closing_balance,
+        active_report.receivables,
+        active_report.liabilities,
+        app.report.opening_balance,
+        app.report.closing_balance,
+        app.report.net_cash_flow,
+    ];
+    let mut all_rep_vals = rep_amounts.to_vec();
+    all_rep_vals.extend(app.contributions.iter().map(|c| c.amount.0));
+    all_rep_vals.extend(app.loans.iter().map(|l| l.outstanding.0));
+    let rep_spec = app.amount_spec(&all_rep_vals, 4);
+    let rnw = rep_spec.number_width;
+
     if show_cards {
         let card_slots = Layout::default()
             .direction(Direction::Horizontal)
@@ -918,7 +991,7 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                 card_slots[0].height,
             ),
             "Cash Received",
-            &app.format_amount(active_report.cash_received),
+            &app.format_amount_aligned(active_report.cash_received, rnw),
             t.incoming,
         );
         draw_summary_card(
@@ -931,7 +1004,7 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                 card_slots[1].height,
             ),
             "Expenses Paid",
-            &app.format_amount(active_report.expenses),
+            &app.format_amount_aligned(active_report.expenses, rnw),
             t.outgoing,
         );
         draw_summary_card(
@@ -944,7 +1017,7 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                 card_slots[2].height,
             ),
             "Net Cash Flow",
-            &app.format_amount(active_report.net_cash_flow),
+            &app.format_amount_aligned(active_report.net_cash_flow, rnw),
             if active_report.net_cash_flow > 0 {
                 t.incoming
             } else if active_report.net_cash_flow < 0 {
@@ -958,7 +1031,7 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             &t,
             card_slots[3],
             "Receivables",
-            &app.format_amount(active_report.receivables),
+            &app.format_amount_aligned(active_report.receivables, rnw),
             if active_report.receivables > 0 {
                 t.incoming
             } else {
@@ -979,7 +1052,7 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                 list.push(metric_row(
                     &t,
                     "Opening Cash Balance",
-                    app.format_amount(active_report.opening_balance),
+                    app.format_amount_aligned(active_report.opening_balance, rnw),
                     t.accent_primary,
                 ));
             }
@@ -987,49 +1060,49 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                 metric_row(
                     &t,
                     "Cash Received",
-                    app.format_amount(active_report.cash_received),
+                    app.format_amount_aligned(active_report.cash_received, rnw),
                     t.incoming,
                 ),
                 metric_row(
                     &t,
                     "Expenses / Paid",
-                    app.format_amount(active_report.expenses),
+                    app.format_amount_aligned(active_report.expenses, rnw),
                     t.outgoing,
                 ),
                 metric_row(
                     &t,
                     "Money Lent",
-                    app.format_amount(active_report.money_lent),
+                    app.format_amount_aligned(active_report.money_lent, rnw),
                     t.debt_warning,
                 ),
                 metric_row(
                     &t,
                     "Money Borrowed",
-                    app.format_amount(active_report.money_borrowed),
+                    app.format_amount_aligned(active_report.money_borrowed, rnw),
                     t.debt_warning,
                 ),
                 metric_row(
                     &t,
                     "Repayments Received",
-                    app.format_amount(active_report.repayments_received),
+                    app.format_amount_aligned(active_report.repayments_received, rnw),
                     t.incoming,
                 ),
                 metric_row(
                     &t,
                     "Repayments Made",
-                    app.format_amount(active_report.repayments_made),
+                    app.format_amount_aligned(active_report.repayments_made, rnw),
                     t.outgoing,
                 ),
                 metric_row(
                     &t,
                     "Contributions (Separate)",
-                    app.format_amount(active_report.contributions),
+                    app.format_amount_aligned(active_report.contributions, rnw),
                     t.accent_secondary,
                 ),
                 metric_row(
                     &t,
                     "Net Cash Flow",
-                    app.format_amount(active_report.net_cash_flow),
+                    app.format_amount_aligned(active_report.net_cash_flow, rnw),
                     if active_report.net_cash_flow >= 0 {
                         t.incoming
                     } else {
@@ -1041,7 +1114,7 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                 list.push(metric_row(
                     &t,
                     "Closing Cash Balance",
-                    app.format_amount(active_report.closing_balance),
+                    app.format_amount_aligned(active_report.closing_balance, rnw),
                     if active_report.closing_balance >= 0 {
                         t.accent_primary
                     } else {
@@ -1053,7 +1126,7 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                 metric_row(
                     &t,
                     "Outstanding Receivables",
-                    app.format_amount(active_report.receivables),
+                    app.format_amount_aligned(active_report.receivables, rnw),
                     if active_report.receivables > 0 {
                         t.incoming
                     } else {
@@ -1063,7 +1136,7 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                 metric_row(
                     &t,
                     "Outstanding Liabilities",
-                    app.format_amount(active_report.liabilities),
+                    app.format_amount_aligned(active_report.liabilities, rnw),
                     if active_report.liabilities > 0 {
                         t.debt_warning
                     } else {
@@ -1077,49 +1150,49 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             metric_row(
                 &t,
                 "Opening Cash Balance",
-                app.format_amount(app.report.opening_balance),
+                app.format_amount_aligned(app.report.opening_balance, rnw),
                 t.accent_primary,
             ),
             metric_row(
                 &t,
                 "Cash Received",
-                app.format_amount(app.report.cash_received),
+                app.format_amount_aligned(app.report.cash_received, rnw),
                 t.incoming,
             ),
             metric_row(
                 &t,
                 "Expenses Paid",
-                app.format_amount(app.report.expenses),
+                app.format_amount_aligned(app.report.expenses, rnw),
                 t.outgoing,
             ),
             metric_row(
                 &t,
                 "Money Lent (Separate)",
-                app.format_amount(app.report.money_lent),
+                app.format_amount_aligned(app.report.money_lent, rnw),
                 t.debt_warning,
             ),
             metric_row(
                 &t,
                 "Money Borrowed (Separate)",
-                app.format_amount(app.report.money_borrowed),
+                app.format_amount_aligned(app.report.money_borrowed, rnw),
                 t.debt_warning,
             ),
             metric_row(
                 &t,
                 "Repayments Received",
-                app.format_amount(app.report.repayments_received),
+                app.format_amount_aligned(app.report.repayments_received, rnw),
                 t.incoming,
             ),
             metric_row(
                 &t,
                 "Repayments Made",
-                app.format_amount(app.report.repayments_made),
+                app.format_amount_aligned(app.report.repayments_made, rnw),
                 t.outgoing,
             ),
             metric_row(
                 &t,
                 "Closing Cash Balance",
-                app.format_amount(app.report.closing_balance),
+                app.format_amount_aligned(app.report.closing_balance, rnw),
                 if app.report.closing_balance >= 0 {
                     t.accent_primary
                 } else {
@@ -1129,7 +1202,7 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             metric_row(
                 &t,
                 "Selected-Period Net Cash Flow",
-                app.format_amount(app.report.net_cash_flow),
+                app.format_amount_aligned(app.report.net_cash_flow, rnw),
                 if app.report.net_cash_flow >= 0 {
                     t.incoming
                 } else {
@@ -1149,7 +1222,7 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                         r.nature.label(),
                         r.description
                     ),
-                    app.format_amount(r.amount.0),
+                    app.format_amount_aligned(r.amount.0, rnw),
                     t.accent_secondary,
                 )
             })
@@ -1161,7 +1234,7 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
                 metric_row(
                     &t,
                     &format!("{}  ·  {}  ·  {}", l.person, l.direction, l.status),
-                    app.format_amount(l.outstanding.0),
+                    app.format_amount_aligned(l.outstanding.0, rnw),
                     if l.outstanding.0 > 0 {
                         t.debt_warning
                     } else {
@@ -1186,7 +1259,7 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
             metric_row(
                 &t,
                 "Contributions This Period",
-                app.format_amount(app.report.contributions),
+                app.format_amount_aligned(app.report.contributions, rnw),
                 t.accent_secondary,
             ),
             metric_row(
@@ -1213,12 +1286,12 @@ pub fn draw_reports(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
     let columns = vec![
         TableColumn {
             title: "Metric",
-            constraint: Constraint::Min(24),
+            constraint: Constraint::Min(22),
             align: Alignment::Left,
         },
         TableColumn {
             title: "Value",
-            constraint: Constraint::Length(22),
+            constraint: amount_column_constraint(rep_spec, 20, 26),
             align: Alignment::Right,
         },
     ];

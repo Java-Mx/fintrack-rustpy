@@ -68,14 +68,17 @@ FinTrack-RustPy keeps distinct financial concepts properly separated:
 - **Dashboard & Ledger Views**:
   - Side-by-side `RECEIVED` and `PAID` panels with period totals, 6 financial summary cards (`Received`, `Paid`, `Net Cash Flow`, `Receivables`, `Liabilities`, `Transactions`), interactive date calendar, search, filter, and date sorting.
   - Dedicated `Transactions`, `Contributions`, `Debtors`, and `Reports` (`Monthly`, `Annual`, `Cash Flow`, `Loans`) workspaces with stack-based `← Back` navigation.
-- **Transaction Entry & Date Management**:
+- **Transaction Entry, History Editing & Date Management**:
   - Centered transaction dialog (`Amount → Type → Category → Description → Date`) with intelligent auto-tab progression, dynamic `Person Name` & `Due Date` fields for lending, and an interactive reusable calendar component.
+  - Direct **Edit Entry** support in Transaction History (including `Received ↔ Paid` type changes, date changes across months, transactional in-place updates without duplication, and locked-period enforcement).
+  - Shared Unicode-width-aware currency alignment across all ledgers, summary cards, reports, and accounting dialogs.
 - **Month-End Accounting Tools**:
   - Accessible from the Dashboard footer (`Tools`): **Month-End Review**, **Carry Forward Balance** (idempotent & auditable; never recorded as fresh income), **Opening Balances** (with effective date, required reason, and audit history), **Balance Reconciliation** (logs matched/discrepancy results without hidden adjustment entries), **Period Lock/Unlock**, **Financial Summary**, **Integrity Check**, **Backup**, **Restore**, and **CSV Export**.
-- **Themes, Currency & Configurable Shortcuts**:
+- **Themes, Currency, Configurable Shortcuts & Quiet Updates**:
   - Centered two-panel **Settings** modal over a dimmed backdrop with **5 theme presets** (`Midnight Blue`, `Midnight Purple`, `Monochrome`, `Graphite`, `Deep Ocean`), **10 customizable colour slots**, and a live theme preview.
   - **8 configurable display currencies** (`INR`, `USD`, `EUR`, `GBP`, `JPY`, `CAD`, `AUD`, `AED`) with code or symbol formatting (changing display currency never mutates historical stored amounts).
   - **24 configurable keyboard shortcuts** with live key-combination recording (`Ctrl`, `Alt`, `Shift`, single keys, function keys), conflict detection, atomic persistence, and automatic hover-tooltip updates.
+  - **Settings → Updates**: Quiet background check against official GitHub Releases (no popups or forced notifications, subtle `Updates •` sidebar indicator), semver comparison, SHA-256 verification, pre-update DB backup, and safe installer handoff.
 - **Offline-First & Hardened Local Storage**:
   - Bundled SQLite with `PRAGMA foreign_keys = ON`, WAL journaling, append-only versioned migrations (`migrations/0001_initial.sql`, `migrations/0002_accounting_periods.sql`), safe backup/restore with pre-restore safety copies, path traversal rejection, control-character filtering, and CSV formula-injection neutralization.
 
@@ -174,7 +177,8 @@ fintrack-rustpy/
 ├── docs/
 │   ├── ARCHITECTURE.md                 # System architecture, schema & accounting model
 │   ├── DEVELOPMENT.md                  # Developer workflow, testing & migration guide
-│   └── DEPLOYMENT.md                   # Cross-platform builds & packaging instructions
+│   ├── DEPLOYMENT.md                   # Cross-platform builds & packaging instructions
+│   └── UPGRADING.md                    # Upgrading from v0.1.0, in-app updates & rollback guide
 └── .github/                            # CI workflow, Dependabot, issue & PR templates
 ```
 
@@ -316,7 +320,7 @@ All 24 shortcuts can be customized in **Settings → Keyboard Shortcuts** (with 
 
 ## Security & Privacy
 
-- **100% Offline-First**: FinTrack-RustPy contains no networking dependencies, performs no external requests, and collects no analytics, telemetry, or crash reports.
+- **Offline-First & Zero Telemetry**: All personal finance workflows run 100% locally without internet access, and FinTrack-RustPy never uploads financial transactions, database contents, analytics, or telemetry. The optional **Settings → Updates** panel queries only official GitHub Releases (`api.github.com` / `github.com`) over HTTPS and verifies downloaded release packages with SHA-256 checksums before execution.
 - **Database & Input Hardening**: Parameterized SQLite queries, `PRAGMA foreign_keys = ON`, WAL journaling, atomic transactions, safe path validation, control-character & bidi-override rejection, and bounded minor-unit arithmetic (`MAX_AMOUNT_CENTS`).
 - **Important Encryption Notice**: The local SQLite database, backups, and CSV exports are **not encrypted at rest** by FinTrack-RustPy. Store backups privately and rely on OS full-disk encryption (such as BitLocker, FileVault, or LUKS) to protect local financial files.
 
@@ -340,7 +344,7 @@ Planned future areas (not yet implemented):
 - **No encryption at rest**: SQLite files, backups, and CSV exports are stored in plaintext in the OS application-data directory.
 - **Terminal keyboard release protocol**: Terminals that do not support the Kitty keyboard protocol (`REPORT_EVENT_TYPES`, such as legacy Windows `conhost`) do not emit key-release events; shortcut capture automatically supports confirming via `Enter`, `Ctrl+Enter`, or clicking `Save`.
 - **Single-currency ledger storage**: Changing the currency in Settings updates display formatting only and does not perform foreign-exchange conversion on stored historical figures.
-- **Pre-1.0 release status**: Currently at `v0.1.0` (Windows installer, MSIX, Portable ZIP, and editorial PDF manuals published on GitHub Releases).
+- **Pre-1.0 release status**: Currently at `v0.2.0` (Windows installer, MSIX, Portable ZIP, and editorial PDF manuals published on GitHub Releases).
 
 ---
 

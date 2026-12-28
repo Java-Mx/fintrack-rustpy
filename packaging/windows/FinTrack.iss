@@ -1,9 +1,9 @@
-; Fintrack v0.1.0 — Per-User Windows Installer (Inno Setup 6)
+; Fintrack v0.2.0 — Per-User Windows Installer (Inno Setup 6)
 ; Installs to %LOCALAPPDATA%\Programs\Fintrack with zero admin elevation required.
 ; Folder layout orders items cleanly: Applications -> PDFs -> .txt files.
 
 #define MyAppName "Fintrack"
-#define MyAppVersion "0.1.0"
+#define MyAppVersion "0.2.0"
 #define MyAppPublisher "Ashwin Chhawaniya (Java-Mx)"
 #define MyAppURL "https://github.com/Java-Mx/fintrack-rustpy"
 #define MyAppExeName "Fintrack.exe"
@@ -37,7 +37,7 @@ Compression=lzma2/max
 SolidCompression=yes
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=0.1.0.0
+VersionInfoVersion=0.2.0.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} Installer
 VersionInfoProductName={#MyAppName}
@@ -79,10 +79,10 @@ Source: "..\..\FinTrack Logo\fintrack-primary-lockup.png"; DestDir: "{app}\asset
 Name: "{userprograms}\Fintrack\Fintrack"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\assets\fintrack-midnight.ico"; Comment: "Launch Fintrack Personal Finance Manager"
 Name: "{userprograms}\Fintrack\Fintrack Uninstaller"; Filename: "{uninstallexe}"; IconFilename: "{app}\assets\fintrack-mono.ico"; Comment: "Uninstall Fintrack safely"
 ; 2. PDFs
-Name: "{userprograms}\Fintrack\Manual - Official Documentation (PDF)"; Filename: "{app}\Manual - Official Documentation.pdf"; Comment: "Fintrack v0.1.0 Official Product Documentation"
-Name: "{userprograms}\Fintrack\Manual - Installation Guide (PDF)"; Filename: "{app}\Manual - Installation Guide.pdf"; Comment: "Fintrack v0.1.0 Installation Guide"
-Name: "{userprograms}\Fintrack\Manual - Troubleshooting Guide (PDF)"; Filename: "{app}\Manual - Troubleshooting Guide.pdf"; Comment: "Fintrack v0.1.0 Troubleshooting Guide"
-Name: "{userprograms}\Fintrack\Manual - Developer Reference (PDF)"; Filename: "{app}\Manual - Developer Reference.pdf"; Comment: "Fintrack v0.1.0 Developer Reference"
+Name: "{userprograms}\Fintrack\Manual - Official Documentation (PDF)"; Filename: "{app}\Manual - Official Documentation.pdf"; Comment: "Fintrack v0.2.0 Official Product Documentation"
+Name: "{userprograms}\Fintrack\Manual - Installation Guide (PDF)"; Filename: "{app}\Manual - Installation Guide.pdf"; Comment: "Fintrack v0.2.0 Installation Guide"
+Name: "{userprograms}\Fintrack\Manual - Troubleshooting Guide (PDF)"; Filename: "{app}\Manual - Troubleshooting Guide.pdf"; Comment: "Fintrack v0.2.0 Troubleshooting Guide"
+Name: "{userprograms}\Fintrack\Manual - Developer Reference (PDF)"; Filename: "{app}\Manual - Developer Reference.pdf"; Comment: "Fintrack v0.2.0 Developer Reference"
 ; 3. .txt Guides
 Name: "{userprograms}\Fintrack\Readme - Installation Guide (.txt)"; Filename: "{app}\Readme - Installation Guide.txt"; Comment: "Installation Guide (Plain Text)"
 Name: "{userprograms}\Fintrack\Readme - Backup and Restore (.txt)"; Filename: "{app}\Readme - Backup and Restore.txt"; Comment: "Backup and Restore Guide (Plain Text)"

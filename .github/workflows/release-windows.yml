@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag to build (e.g. v0.1.0)"
+        description: "Release tag to build (e.g. v0.2.0)"
         required: true
-        default: "v0.1.0"
+        default: "v0.2.0"
       publish_release:
         description: "Create/update GitHub Release with built artifacts"
         required: true

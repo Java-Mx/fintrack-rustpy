@@ -28,18 +28,19 @@ To provide personal finance management features, you may voluntarily enter and s
 
 ## 3. Storage & Transmission Practices
 
-- **Local-only storage**: All data listed above is stored exclusively on your local device in an SQLite database file (`finance.sqlite3`) inside your operating system's standard application-data directory:
-  - Windows: `%LOCALAPPDATA%\PersonalFinanceManager\PersonalFinanceManager\`
+- **Local-only storage**: All financial records listed above are stored exclusively on your local device in an SQLite database file (`finance.sqlite3`) inside your operating system's standard application-data directory:
+  - Windows: `%APPDATA%\PersonalFinanceManager\PersonalFinanceManager\data\`
   - Linux: `~/.local/share/personal-finance-manager/`
   - macOS: `~/Library/Application Support/personal-finance-manager/`
-- **No remote transmission**: Verified against `Cargo.toml` and `src/` — FinTrack-RustPy has zero HTTP, socket, cloud-sync, or telemetry dependencies and never sends data over any network.
+- **No financial data transmission**: FinTrack-RustPy never uploads, syncs, or transmits your transactions, balances, settings, or database contents over any network.
+- **Optional GitHub Releases update checks (`v0.2.0+`)**: In **Settings → Updates** (and via a quiet read-only check on startup), FinTrack-RustPy may query the public GitHub Releases API (`https://api.github.com/repos/Java-Mx/fintrack-rustpy/releases`) over HTTPS to check whether a newer stable release is published, and — only with your explicit confirmation — download a SHA-256-verified release package from GitHub. Normal finance features work 100% offline if no internet connection is present.
 - **User-initiated local files**: When you explicitly run **Backup** or **Export CSV**, FinTrack-RustPy writes timestamped `.sqlite3` backup files or `.csv` files alongside your local database directory.
 
 ---
 
 ## 4. Third-Party Services, Analytics, Cookies & Tracking
 
-- **Third-party services / integrations**: None at runtime.
+- **Third-party services / integrations**: Public GitHub Releases API (`api.github.com` / `github.com`) is queried read-only for optional application update checks and user-confirmed package downloads; no financial data or personal accounts are ever sent.
 - **Analytics & telemetry**: None. FinTrack-RustPy collects zero usage metrics, error telemetry, or crash reports.
 - **Cookies & tracking**: Not applicable (FinTrack-RustPy is a native terminal application, not a web service).
 

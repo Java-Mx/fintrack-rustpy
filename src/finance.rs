@@ -1,4 +1,5 @@
 use chrono::{Datelike, NaiveDate};
+use unicode_width::UnicodeWidthStr;
 
 use crate::models::{DashboardSummary, MAX_AMOUNT_CENTS, TransactionKind};
 
@@ -99,21 +100,89 @@ pub fn currency_symbol(code: &str) -> &'static str {
         "JPY" => "¥",
         "CAD" => "C$",
         "AUD" => "A$",
-        "AED" => "AED ",
+        "AED" => "AED",
         _ => "$",
     }
 }
 
-pub fn format_money(cents: i64, currency: &str, use_symbol: bool) -> String {
+/// Returns the trimmed currency prefix displayed before numeric amounts.
+pub fn currency_prefix(code: &str, use_symbol: bool) -> &str {
+    if use_symbol {
+        currency_symbol(code)
+    } else {
+        code.trim()
+    }
+}
+
+/// Formats a signed minor-unit value as a grouped decimal number (`0.00`, `2,430.00`, `-161.71`).
+/// Keeping the minus sign attached to the numeric column prevents negative rows from shifting
+/// the currency prefix out of alignment.
+pub fn format_signed_number(cents: i64) -> String {
     let sign = if cents < 0 { "-" } else { "" };
     let whole = cents.unsigned_abs() / 100;
     let frac = cents.unsigned_abs() % 100;
-    let grouped = group_thousands(whole);
-    if use_symbol {
-        format!("{sign}{}{grouped}.{frac:02}", currency_symbol(currency))
-    } else {
-        format!("{sign}{currency} {grouped}.{frac:02}")
+    format!("{sign}{}.{frac:02}", group_thousands(whole))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MoneyColumnSpec {
+    pub prefix_width: usize,
+    pub number_width: usize,
+}
+
+impl MoneyColumnSpec {
+    /// Total terminal cell width required to render `{prefix} {right_aligned_number}` without clipping.
+    pub fn total_width(self) -> usize {
+        self.prefix_width
+            .saturating_add(1)
+            .saturating_add(self.number_width)
     }
+}
+
+/// Computes consistent terminal-cell column geometry for a set of financial amounts
+/// using true Unicode display widths (`unicode-width`).
+pub fn money_column_spec(
+    values: &[i64],
+    currency: &str,
+    use_symbol: bool,
+    min_number_width: usize,
+) -> MoneyColumnSpec {
+    let prefix_width = UnicodeWidthStr::width(currency_prefix(currency, use_symbol));
+    let number_width = values
+        .iter()
+        .map(|&cents| UnicodeWidthStr::width(format_signed_number(cents).as_str()))
+        .max()
+        .unwrap_or(0)
+        .max(min_number_width);
+    MoneyColumnSpec {
+        prefix_width,
+        number_width,
+    }
+}
+
+/// Formats a single amount with a consistent currency prefix, single-space separation,
+/// and signed numeric value (`INR 2,430.00`, `INR -161.71`, `₹ 2,430.00`).
+pub fn format_money(cents: i64, currency: &str, use_symbol: bool) -> String {
+    let prefix = currency_prefix(currency, use_symbol);
+    let num = format_signed_number(cents);
+    format!("{prefix} {num}")
+}
+
+/// Formats an amount for tabular/columnar display:
+/// - Currency prefix sits at a fixed left offset.
+/// - At least one space separates prefix and numeric field.
+/// - Numeric portion (including optional leading `-`) is right-aligned to `number_width` cells.
+pub fn format_money_aligned(
+    cents: i64,
+    currency: &str,
+    use_symbol: bool,
+    number_width: usize,
+) -> String {
+    let prefix = currency_prefix(currency, use_symbol);
+    let num = format_signed_number(cents);
+    let num_w = UnicodeWidthStr::width(num.as_str());
+    let pad = number_width.saturating_sub(num_w);
+    format!("{prefix} {}{num}", " ".repeat(pad))
 }
 
 fn group_thousands(value: u64) -> String {
@@ -199,5 +268,59 @@ mod tests {
         assert!(Money::parse("-0.01").is_err());
         assert!(Money::parse("1.234").is_err());
         assert!(Money::parse("92233720368547758.08").is_err());
+    }
+
+    #[test]
+    fn currency_column_alignment_keeps_prefixes_and_numbers_aligned() {
+        let samples = [0, 2_500, 243_000, 12_500_000, -16_171];
+        let spec = money_column_spec(&samples, "INR", false, 4);
+        assert_eq!(spec.prefix_width, 3);
+        assert_eq!(spec.number_width, 10); // "125,000.00"
+        assert_eq!(spec.total_width(), 14);
+
+        let rendered: Vec<String> = samples
+            .iter()
+            .map(|&c| format_money_aligned(c, "INR", false, spec.number_width))
+            .collect();
+        assert_eq!(
+            rendered,
+            vec![
+                "INR       0.00",
+                "INR      25.00",
+                "INR   2,430.00",
+                "INR 125,000.00",
+                "INR    -161.71",
+            ]
+        );
+        // Every row has identical terminal cell width and prefix starts at column 0
+        for row in &rendered {
+            assert_eq!(UnicodeWidthStr::width(row.as_str()), spec.total_width());
+            assert!(row.starts_with("INR "));
+        }
+    }
+
+    #[test]
+    fn currency_alignment_supports_symbols_and_varying_prefix_widths() {
+        let samples = [0, 243_000, -16_171];
+        for (code, use_symbol, expected_prefix) in [
+            ("INR", true, "₹"),
+            ("USD", true, "$"),
+            ("CAD", true, "C$"),
+            ("AUD", true, "A$"),
+            ("AED", true, "AED"),
+            ("EUR", false, "EUR"),
+        ] {
+            let spec = money_column_spec(&samples, code, use_symbol, 4);
+            let rows: Vec<String> = samples
+                .iter()
+                .map(|&c| format_money_aligned(c, code, use_symbol, spec.number_width))
+                .collect();
+            let expected_w = spec.total_width();
+            for row in &rows {
+                assert_eq!(UnicodeWidthStr::width(row.as_str()), expected_w);
+                assert!(row.starts_with(&format!("{expected_prefix} ")));
+            }
+            assert!(rows[2].ends_with("-161.71"));
+        }
     }
 }

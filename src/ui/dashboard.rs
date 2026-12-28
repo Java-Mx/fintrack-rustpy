@@ -6,11 +6,12 @@ use ratatui::{
 
 use crate::{
     app::{App, DashboardPane, Screen, UiAction},
+    finance::MoneyColumnSpec,
     models::{TransactionKind, TransactionRecord},
     ui::{
         components::{
-            ButtonItem, SectionHeader, TableCell, TableColumn, ToolbarItem, draw_financial_table,
-            draw_footer_bar, draw_summary_card,
+            ButtonItem, SectionHeader, TableCell, TableColumn, ToolbarItem,
+            amount_column_constraint, draw_financial_table, draw_footer_bar, draw_summary_card,
         },
         icons,
         theme::{NAV_STRIP_HEIGHT, SPACE_PANEL_GAP, SPACE_SECTION_GAP, Theme},
@@ -78,13 +79,26 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
     app.outgoing_area = right_area;
 
     let t = app.theme.clone();
-    let incoming_total = app.format_amount(app.dashboard.incoming_cents);
-    let outgoing_total = app.format_amount(app.dashboard.outgoing_cents);
-    let incoming_rows = build_cash_rows(app, &app.dashboard.incoming, true);
-    let outgoing_rows = build_cash_rows(app, &app.dashboard.outgoing, false);
+    let panel_amounts: Vec<i64> = app
+        .dashboard
+        .incoming
+        .iter()
+        .chain(app.dashboard.outgoing.iter())
+        .map(|r| r.amount.0)
+        .chain([app.dashboard.incoming_cents, app.dashboard.outgoing_cents])
+        .collect();
+    let panel_spec = app.amount_spec(&panel_amounts, 4);
+    let incoming_total =
+        app.format_amount_aligned(app.dashboard.incoming_cents, panel_spec.number_width);
+    let outgoing_total =
+        app.format_amount_aligned(app.dashboard.outgoing_cents, panel_spec.number_width);
+    let incoming_rows =
+        build_cash_rows(app, &app.dashboard.incoming, true, panel_spec.number_width);
+    let outgoing_rows =
+        build_cash_rows(app, &app.dashboard.outgoing, false, panel_spec.number_width);
 
     // Standardized ledger-style headings with horizontal line separators and separated amount
-    let columns = cash_columns(left_area.width);
+    let columns = cash_columns(left_area.width, panel_spec);
     draw_financial_table(
         frame,
         app,
@@ -102,7 +116,7 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
         |idx| UiAction::SelectDashboardRow(DashboardPane::Incoming, idx),
     );
 
-    let out_columns = cash_columns(right_area.width);
+    let out_columns = cash_columns(right_area.width, panel_spec);
     draw_financial_table(
         frame,
         app,
@@ -190,8 +204,9 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
     draw_footer_bar(frame, app, sections[4], &footer_items);
 }
 
-fn cash_columns(panel_width: u16) -> Vec<TableColumn<'static>> {
+fn cash_columns(panel_width: u16, amount_spec: MoneyColumnSpec) -> Vec<TableColumn<'static>> {
     if panel_width >= 48 {
+        let max_amt = panel_width.saturating_sub(32).max(14);
         vec![
             TableColumn {
                 title: "Date",
@@ -200,7 +215,7 @@ fn cash_columns(panel_width: u16) -> Vec<TableColumn<'static>> {
             },
             TableColumn {
                 title: "Description",
-                constraint: Constraint::Min(12),
+                constraint: Constraint::Min(10),
                 align: Alignment::Left,
             },
             TableColumn {
@@ -210,11 +225,12 @@ fn cash_columns(panel_width: u16) -> Vec<TableColumn<'static>> {
             },
             TableColumn {
                 title: "Amount",
-                constraint: Constraint::Length(14),
+                constraint: amount_column_constraint(amount_spec, 14, max_amt),
                 align: Alignment::Right,
             },
         ]
     } else {
+        let max_amt = panel_width.saturating_sub(21).max(12);
         vec![
             TableColumn {
                 title: "Date",
@@ -223,7 +239,7 @@ fn cash_columns(panel_width: u16) -> Vec<TableColumn<'static>> {
             },
             TableColumn {
                 title: "Description",
-                constraint: Constraint::Min(7),
+                constraint: Constraint::Min(6),
                 align: Alignment::Left,
             },
             TableColumn {
@@ -233,7 +249,7 @@ fn cash_columns(panel_width: u16) -> Vec<TableColumn<'static>> {
             },
             TableColumn {
                 title: "Amount",
-                constraint: Constraint::Length(13),
+                constraint: amount_column_constraint(amount_spec, 12, max_amt),
                 align: Alignment::Right,
             },
         ]
@@ -244,6 +260,7 @@ fn build_cash_rows(
     app: &App,
     records: &[TransactionRecord],
     incoming: bool,
+    amount_num_width: usize,
 ) -> Vec<Vec<TableCell>> {
     let t = &app.theme;
     records
@@ -265,7 +282,11 @@ fn build_cash_rows(
                 TableCell::new(record.date.format("%m-%d").to_string(), t.text_secondary),
                 TableCell::new(record.description.clone(), t.text_primary),
                 TableCell::new(category, t.text_secondary),
-                TableCell::new(app.format_amount(record.amount.0), amount_color).bold(),
+                TableCell::new(
+                    app.format_amount_aligned(record.amount.0, amount_num_width),
+                    amount_color,
+                )
+                .bold(),
             ]
         })
         .collect()
@@ -273,20 +294,31 @@ fn build_cash_rows(
 
 fn draw_summary_strip(frame: &mut Frame<'_>, app: &App, area: Rect, single_row: bool) {
     let t = &app.theme;
+    let card_spec = app.amount_spec(
+        &[
+            app.dashboard.incoming_cents,
+            app.dashboard.outgoing_cents,
+            app.dashboard.net_cents,
+            app.report.receivables,
+            app.report.liabilities,
+        ],
+        4,
+    );
+    let nw = card_spec.number_width;
     let cards: [(&str, String, Color); 6] = [
         (
             "Received",
-            app.format_amount(app.dashboard.incoming_cents),
+            app.format_amount_aligned(app.dashboard.incoming_cents, nw),
             t.incoming,
         ),
         (
             "Paid",
-            app.format_amount(app.dashboard.outgoing_cents),
+            app.format_amount_aligned(app.dashboard.outgoing_cents, nw),
             t.outgoing,
         ),
         (
             "Net Cash Flow",
-            app.format_amount(app.dashboard.net_cents),
+            app.format_amount_aligned(app.dashboard.net_cents, nw),
             if app.dashboard.net_cents > 0 {
                 t.incoming
             } else if app.dashboard.net_cents < 0 {
@@ -297,7 +329,7 @@ fn draw_summary_strip(frame: &mut Frame<'_>, app: &App, area: Rect, single_row: 
         ),
         (
             "Receivables",
-            app.format_amount(app.report.receivables),
+            app.format_amount_aligned(app.report.receivables, nw),
             if app.report.receivables > 0 {
                 t.incoming
             } else {
@@ -306,7 +338,7 @@ fn draw_summary_strip(frame: &mut Frame<'_>, app: &App, area: Rect, single_row: 
         ),
         (
             "Liabilities",
-            app.format_amount(app.report.liabilities),
+            app.format_amount_aligned(app.report.liabilities, nw),
             if app.report.liabilities > 0 {
                 t.debt_warning
             } else {

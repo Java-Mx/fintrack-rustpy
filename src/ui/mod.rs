@@ -972,4 +972,124 @@ mod tests {
         };
         format!("#{r:02x}{g:02x}{b:02x}")
     }
+
+    #[test]
+    fn dashboard_currency_alignment_and_settings_updates_render_cleanly() {
+        use crate::models::{Money, NewTransaction};
+        use crate::updater::{
+            AssetInstallKind, ReleaseInfo, SelectedAsset, UpdateCheckOutcome, UpdateEvent,
+            UpdatePhase,
+        };
+        use chrono::NaiveDate;
+
+        let directory = tempfile::tempdir().unwrap();
+        let mut database = Database::open(directory.path().join("finance.sqlite3")).unwrap();
+        let dec = NaiveDate::from_ymd_opt(2026, 12, 15).unwrap();
+        for (kind, cents, desc) in [
+            (TransactionKind::CashReceived, 2_500, "Coffee Refund"),
+            (TransactionKind::CashReceived, 243_000, "Client Fee"),
+            (TransactionKind::CashGiven, 259_171, "Hardware"),
+            (TransactionKind::CashReceived, 12_500_000, "Annual Bonus"),
+        ] {
+            database
+                .add_transaction(&NewTransaction {
+                    kind,
+                    amount: Money(cents),
+                    date: dec,
+                    description: desc.into(),
+                    category: "General".into(),
+                    person: None,
+                    notes: String::new(),
+                    loan_id: None,
+                    due_date: None,
+                })
+                .unwrap();
+        }
+        database.set_setting("currency", "INR").unwrap();
+
+        let mut app = App::new(&database).unwrap();
+        app.period = NaiveDate::from_ymd_opt(2026, 12, 1).unwrap();
+        app.refresh(&database).unwrap();
+        app.screen = Screen::Dashboard;
+
+        // Render wide (120x40) and verify INR prefixes in RECEIVED rows align to the exact same column
+        let mut wide = Terminal::new(TestBackend::new(120, 40)).unwrap();
+        wide.draw(|frame| draw(frame, &mut app)).unwrap();
+        let lines = buffer_lines(&wide);
+        let row_cols: Vec<usize> = ["Coffee Refund", "Client Fee", "Annual Bonus"]
+            .iter()
+            .map(|needle| {
+                let line = lines.iter().find(|l| l.contains(needle)).unwrap();
+                line.find("INR ").expect("INR prefix must be visible")
+            })
+            .collect();
+        assert_eq!(
+            row_cols[0], row_cols[1],
+            "INR prefixes must align vertically"
+        );
+        assert_eq!(
+            row_cols[1], row_cols[2],
+            "INR prefixes must align vertically"
+        );
+
+        // Also render cleanly at narrow 80x24 without panicking
+        let mut narrow = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        narrow.draw(|frame| draw(frame, &mut app)).unwrap();
+
+        // Render Settings -> Updates with subtle unread indicator, available update, confirm, and progress
+        let rel = ReleaseInfo {
+            version: "0.3.0".into(),
+            tag_name: "v0.3.0".into(),
+            title: "FinTrack-Rustpy v0.3.0".into(),
+            published_date: Some("2027-01-15".into()),
+            notes_summary: "Aligned currency and in-app updater".into(),
+            html_url: "https://github.com/Java-Mx/fintrack-rustpy/releases/tag/v0.3.0".into(),
+            asset: Some(SelectedAsset {
+                name: "FinTrack-v0.3.0-Windows-x64-Setup.exe".into(),
+                download_url: "https://github.com/Java-Mx/fintrack-rustpy/releases/download/v0.3.0/FinTrack-v0.3.0-Windows-x64-Setup.exe".into(),
+                size: 2_500_000,
+                kind: AssetInstallKind::WindowsInstallerExe,
+            }),
+            checksum_asset: None,
+            has_signature_asset: false,
+        };
+        app.apply_update_event(UpdateEvent::CheckCompleted(Ok(
+            UpdateCheckOutcome::UpdateAvailable {
+                release: Box::new(rel),
+            },
+        )));
+        app.handle_action(UiAction::OpenSettingsModal, &mut database)
+            .unwrap();
+        // While on General, sidebar should show the subtle unread dot next to Updates
+        wide.draw(|frame| draw(frame, &mut app)).unwrap();
+        let sidebar_text = buffer_lines(&wide).join("\n");
+        assert!(sidebar_text.contains("Updates •"));
+
+        // Selecting Updates clears indicator and displays version & Download button
+        app.handle_action(
+            UiAction::SelectSettingsSection(SettingsSection::Updates),
+            &mut database,
+        )
+        .unwrap();
+        wide.draw(|frame| draw(frame, &mut app)).unwrap();
+        let upd_text = buffer_lines(&wide).join("\n");
+        assert!(upd_text.contains("Application Updates"));
+        assert!(upd_text.contains("v0.3.0"));
+        assert!(upd_text.contains("Download and Install Update"));
+
+        // Confirm & downloading views also render cleanly at both 120x40 and 80x24
+        app.handle_action(UiAction::RequestInstallUpdate, &mut database)
+            .unwrap();
+        wide.draw(|frame| draw(frame, &mut app)).unwrap();
+        narrow.draw(|frame| draw(frame, &mut app)).unwrap();
+
+        app.updater.phase = UpdatePhase::Downloading {
+            downloaded: 1_250_000,
+            total: Some(2_500_000),
+            phase: "Downloading update package...".into(),
+        };
+        wide.draw(|frame| draw(frame, &mut app)).unwrap();
+        assert!(buffer_lines(&wide).join("\n").contains("50%"));
+        narrow.draw(|frame| draw(frame, &mut app)).unwrap();
+    }
 }
