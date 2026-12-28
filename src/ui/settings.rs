@@ -1564,7 +1564,10 @@ fn draw_updates(frame: &mut Frame<'_>, app: &mut App, inner: Rect) {
         Some(rel) => (format!("v{}", rel.version), t.accent_primary),
         None => match &app.updater.phase {
             UpdatePhase::Checking => ("Checking...".to_string(), t.text_secondary),
-            UpdatePhase::Error(_) => ("Unavailable (offline)".to_string(), t.debt_warning),
+            UpdatePhase::NoStableRelease => {
+                ("No stable release published".to_string(), t.text_secondary)
+            }
+            UpdatePhase::Error(err) => (err.kind.short_label().to_string(), t.debt_warning),
             _ => ("Not checked yet".to_string(), t.text_muted),
         },
     };
@@ -1575,6 +1578,10 @@ fn draw_updates(frame: &mut Frame<'_>, app: &mut App, inner: Rect) {
         UpdatePhase::UpToDate => (
             "You are running the latest stable version".to_string(),
             t.incoming,
+        ),
+        UpdatePhase::NoStableRelease => (
+            "No stable GitHub release has been published yet".to_string(),
+            t.text_secondary,
         ),
         UpdatePhase::Available => {
             if app
@@ -1601,7 +1608,7 @@ fn draw_updates(frame: &mut Frame<'_>, app: &mut App, inner: Rect) {
         ),
         UpdatePhase::Downloading { phase, .. } => (phase.clone(), t.accent_primary),
         UpdatePhase::Installed { message } => (message.clone(), t.incoming),
-        UpdatePhase::Error(err) => (err.clone(), t.debt_warning),
+        UpdatePhase::Error(err) => (err.display_message(), t.debt_warning),
     };
 
     let mut items = vec![
